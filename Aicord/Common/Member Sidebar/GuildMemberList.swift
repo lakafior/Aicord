@@ -58,43 +58,81 @@ extension MemberSidebarView {
     }
 
     var body: some View {
-      List {
-        ForEach(sections, id: \.id) { section in
-          Section {
-            ForEach(section.members, id: \.self) { itemIndex in
-              MemberListCell(
-                index: itemIndex,
-                accumulator: accumulator,
-                guildStore: guildStore
-              )
-              #if os(macOS)
-                // one height for every row, loaded or not, so the list can
-                // place rows without measuring them
-                .frame(height: 32)
-              #endif
-              .environment(\.memberListItemIndex, itemIndex)
-              .environment(\.memberListAccumulator, accumulator)
-              // rows load as they scroll in; the last block seen picks the ranges to ask for
-              .onAppear {
-                if upperBound != itemIndex / 100 { upperBound = itemIndex / 100 }
+      list
+        .task(id: scrollPairs) {
+          do {
+            try await Task.sleep(for: .milliseconds(300))
+          } catch {
+            return
+          }
+          await channelStore.requestMemberListRange(scrollPairs)
+        }
+    }
+
+    #if os(macOS)
+      /// A lazy stack, not a `List`: AppKit's outline view behind a sidebar list
+      /// walks every row on each update (to expand sections and to pick its
+      /// indentation), which froze the app for seconds on servers with tens of
+      /// thousands of members. The stack builds only the rows on screen.
+      private var list: some View {
+        let headers = Dictionary(
+          uniqueKeysWithValues: sections.map { ($0.header, $0.id) }
+        )
+        return ScrollView {
+          LazyVStack(alignment: .leading, spacing: 2) {
+            ForEach(0..<accumulator.rowCount, id: \.self) { itemIndex in
+              if let groupID = headers[itemIndex] {
+                GroupHeaderCell(groupID: groupID, guildStore: guildStore)
+                  .environment(\.memberListAccumulator, accumulator)
+                  .font(.subheadline.weight(.semibold))
+                  .foregroundStyle(.secondary)
+                  .padding(.top, itemIndex == 0 ? 4 : 12)
+                  .padding(.bottom, 2)
+              } else {
+                memberRow(itemIndex)
               }
-              .channelListRow()
             }
-          } header: {
-            GroupHeaderCell(groupID: section.id, guildStore: guildStore)
-              .environment(\.memberListAccumulator, accumulator)
+          }
+          .padding(.horizontal, 14)
+          .padding(.vertical, 8)
+        }
+      }
+    #else
+      private var list: some View {
+        List {
+          ForEach(sections, id: \.id) { section in
+            Section {
+              ForEach(section.members, id: \.self) { itemIndex in
+                memberRow(itemIndex)
+              }
+            } header: {
+              GroupHeaderCell(groupID: section.id, guildStore: guildStore)
+                .environment(\.memberListAccumulator, accumulator)
+            }
           }
         }
+        .channelListStyle()
       }
-      .channelListStyle()
-      .task(id: scrollPairs) {
-        do {
-          try await Task.sleep(for: .milliseconds(300))
-        } catch {
-          return
-        }
-        await channelStore.requestMemberListRange(scrollPairs)
+    #endif
+
+    private func memberRow(_ itemIndex: Int) -> some View {
+      MemberListCell(
+        index: itemIndex,
+        accumulator: accumulator,
+        guildStore: guildStore
+      )
+      #if os(macOS)
+        // one height for every row, loaded or not, so the list can
+        // place rows without measuring them
+        .frame(height: 32)
+      #endif
+      .environment(\.memberListItemIndex, itemIndex)
+      .environment(\.memberListAccumulator, accumulator)
+      // rows load as they scroll in; the last block seen picks the ranges to ask for
+      .onAppear {
+        if upperBound != itemIndex / 100 { upperBound = itemIndex / 100 }
       }
+      .channelListRow()
     }
   }
 

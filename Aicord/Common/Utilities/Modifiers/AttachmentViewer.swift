@@ -486,7 +486,7 @@ private struct VideoPlayerView: View {
 
   var body: some View {
     if let url = URL(string: attachment.proxyurl) {
-      VideoPlayer(player: AVPlayer(url: url))
+      NativeVideoPlayer(url: url)
         .aspectRatio(attachment.aspectRatio, contentMode: .fit)
         #if os(macOS)
           .padding(.vertical, 70)
@@ -496,6 +496,84 @@ private struct VideoPlayerView: View {
       Text("Invalid video URL")
     }
   }
+}
+
+/// A video in AVKit's own player view. SwiftUI's `VideoPlayer` crashed on macOS while
+/// building its type metadata, and a player made in `body` was replaced on every redraw,
+/// so iOS showed the "can't play" icon until the second tap. Here the player is made once
+/// per URL and kept in state.
+struct NativeVideoPlayer: View {
+  let url: URL
+  var autoplay = true
+  @State private var player: AVPlayer?
+
+  var body: some View {
+    PlayerHost(player: player)
+      .task(id: url) {
+        #if os(iOS)
+          // sound even with the silent switch on, as other video players; a
+          // voice call keeps its own session, with the microphone
+          if GatewayStore.shared.voice.call == nil {
+            try? AVAudioSession.sharedInstance().setCategory(.playback)
+          }
+        #endif
+        player?.pause()
+        let player = AVPlayer(url: url)
+        self.player = player
+        if autoplay { player.play() }
+      }
+      .onDisappear { player?.pause() }
+  }
+
+  #if os(macOS)
+    private struct PlayerHost: NSViewRepresentable {
+      var player: AVPlayer?
+
+      func makeNSView(context: Context) -> AVPlayerView {
+        let view = AVPlayerView()
+        view.controlsStyle = .floating
+        view.videoGravity = .resizeAspect
+        view.allowsPictureInPicturePlayback = true
+        view.player = player
+        return view
+      }
+
+      func updateNSView(_ view: AVPlayerView, context: Context) {
+        if view.player !== player { view.player = player }
+      }
+
+      static func dismantleNSView(_ view: AVPlayerView, coordinator: ()) {
+        view.player?.pause()
+        view.player = nil
+      }
+    }
+  #else
+    private struct PlayerHost: UIViewControllerRepresentable {
+      var player: AVPlayer?
+
+      func makeUIViewController(context: Context) -> AVPlayerViewController {
+        let controller = AVPlayerViewController()
+        controller.videoGravity = .resizeAspect
+        controller.player = player
+        return controller
+      }
+
+      func updateUIViewController(
+        _ controller: AVPlayerViewController,
+        context: Context
+      ) {
+        if controller.player !== player { controller.player = player }
+      }
+
+      static func dismantleUIViewController(
+        _ controller: AVPlayerViewController,
+        coordinator: ()
+      ) {
+        controller.player?.pause()
+        controller.player = nil
+      }
+    }
+  #endif
 }
 
 private struct ZoomableImageView: View {

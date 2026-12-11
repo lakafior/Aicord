@@ -398,7 +398,6 @@ extension MessageCell {
       struct VideoView: View {
         var attachment: DiscordMedia
         var posterURLOverride: URL? = nil
-        @State var wantsPlayback: Bool = false
 
         var poster: URL {
           if let posterURLOverride {
@@ -419,53 +418,27 @@ extension MessageCell {
           return urlcomponents.url!
         }
         var body: some View {
-          if !wantsPlayback {
-            NukeImage(url: poster)
-              .resizable()
-              .scaledToFill()
-              .overlay(
-                Button {
-                  wantsPlayback = true
-                  #if os(iOS)
-                    try? AVAudioSession.sharedInstance().setCategory(.playback)
-                  #endif
-                } label: {
-                  Image(systemName: "play.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(.white)
-                    .padding(20)
-                    .offset(x: 2)
-                    .background(.ultraThinMaterial)
-                    .clipShape(.circle)
-                    .frame(width: 64, height: 64)
-                }
-                .buttonStyle(.borderless)
-              )
-              .clipped()
-          } else {
-            VideoPlayerView(attachment: attachment)
-          }
+          // only a poster with a play sign: the message's own button opens the
+          // video in the viewer, which plays it. A play button here started a
+          // second player behind the viewer's.
+          NukeImage(url: poster)
+            .resizable()
+            .scaledToFill()
+            .overlay {
+              Image(systemName: "play.fill")
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(.white)
+                .padding(20)
+                .offset(x: 2)
+                .background(.ultraThinMaterial)
+                .clipShape(.circle)
+                .frame(width: 64, height: 64)
+                .accessibilityHidden(true)
+            }
+            .clipped()
         }
 
-        struct VideoPlayerView: View {
-          var attachment: DiscordMedia
-          var player: AVPlayer
-
-          init(attachment: DiscordMedia) {
-            self.attachment = attachment
-            self.player = AVPlayer(
-              url: URL(string: attachment.proxyurl)!
-            )
-
-            // Auto-play
-            self.player.play()
-          }
-
-          var body: some View {
-            VideoPlayer(player: player)
-          }
-        }
       }
     }
 

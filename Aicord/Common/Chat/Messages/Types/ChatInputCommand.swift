@@ -97,26 +97,31 @@ extension MessageCell {
     @ViewBuilder
     private var replyView: some View {
       if let preview = replyPreview {
-        HStack(spacing: 6) {
-          ReplyLine()
-            .padding(.leading, avatarSize / 2)
-          Text(preview.name)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .font(.caption2)
-          Text(verbatim: "•")
-            .foregroundStyle(.secondary)
-            .font(.caption2)
-          MarkdownText(content: preview.content, channelStore: channelStore)
-            .handlesInteractions(false)
-            .font(.caption2)
-            .lineLimit(1)
-            .onTapGesture {
-              channelStore.requestScrollToMessage(
-                message.referenced_message?.id ?? message.id
-              )
-            }
+        // a button over the whole line, not a tap on the text: on iOS the
+        // text's own view took the tap. A jump also loads the original when it
+        // is further back than the loaded messages, as Show Thread does.
+        Button {
+          let id = message.referenced_message?.id ?? message.id
+          Task { await channelStore.jump(to: id) }
+        } label: {
+          HStack(spacing: 6) {
+            ReplyLine()
+              .padding(.leading, avatarSize / 2)
+            Text(preview.name)
+              .foregroundStyle(.secondary)
+              .lineLimit(1)
+              .font(.caption2)
+            Text(verbatim: "•")
+              .foregroundStyle(.secondary)
+              .font(.caption2)
+            MarkdownText(content: preview.content, channelStore: channelStore)
+              .handlesInteractions(false)
+              .font(.caption2)
+              .lineLimit(1)
+          }
+          .contentShape(.rect)
         }
+        .buttonStyle(.plain)
         .opacity(0.7)
       }
     }
