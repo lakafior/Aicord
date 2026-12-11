@@ -76,6 +76,9 @@ struct SmallBaseplate: View {
                   }
                   .tint(theme.common.tertiaryButton)
                 }
+                ToolbarItem(placement: .topBarLeading) {
+                  PhoneTabsButton()
+                }
               }
             #endif
         } else {
@@ -103,12 +106,10 @@ struct SmallBaseplate: View {
     }
     .task(id: appState.selectedChannel) {
       if let selected = appState.selectedChannel {
-        // there is a likelihood that currentGuildStore is wrong when this runs
-        // but i dont think it will be a problem maybe.
-        self.currentChannelStore = gw.getChannelStore(
-          for: selected,
-          from: self.currentGuildStore
-        )
+        // the server comes from the selection, not `currentGuildStore`: the
+        // two tasks run in either order, and switching tabs changes both
+        let guild = appState.selectedGuild.map { gw.getGuildStore(for: $0) }
+        self.currentChannelStore = gw.getChannelStore(for: selected, from: guild)
       } else {
         self.currentChannelStore = nil
       }
@@ -133,7 +134,8 @@ struct SmallBaseplate: View {
       $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
     }?.id
     if let guild = lastHomeGuild ?? fallback {
-      appState.selectedGuild = guild
+      // Home showing a server isn't picking one: a conversation's tab stays
+      appState.withoutTabSync { appState.selectedGuild = guild }
     }
   }
 

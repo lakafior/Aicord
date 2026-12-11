@@ -68,6 +68,8 @@ struct LargeBaseplate: View {
       Group {
         if let currentChannelStore {
           ChannelContentView(vm: currentChannelStore)
+            // an inset, so the chat scrolls below the tabs, not under them
+            .safeAreaInset(edge: .top, spacing: 0) { ChannelTabStrip() }
             // a fixed minimum keeps the chat and member list columns from resizing each other
             // in a loop (AppKit throws once it runs out of layout passes)
             .frame(minWidth: 0, maxWidth: .infinity)

@@ -34,6 +34,7 @@ final class AicordAppState {
     } else {
       self.selectedChannel = nil
     }
+    if remembersSelection { loadTabs() }
   }
   deinit {
     let instanceId = id
@@ -148,11 +149,13 @@ final class AicordAppState {
       }
 
       _selectedGuild = newValue
+      syncActiveTab()
     }
   }
 
   var selectedChannel: ChannelSnowflake? {
     didSet {
+      syncActiveTab()
       guard !suppressChannelSave, remembersSelection else { return }
       let key = selectedGuild?.rawValue ?? "nil"
       if let channel = selectedChannel {
@@ -169,6 +172,9 @@ final class AicordAppState {
   private var rawPrevSelectedChannels: [String: String] = [:]
 
   func resetStore() {
+    tabs = []
+    activeTabID = nil
+    saveTabs()
     selectedGuild = nil
     selectedChannel = nil
     rawPrevSelectedChannels = [:]
@@ -213,6 +219,175 @@ final class AicordAppState {
       // fallback: write dictionary directly
       UserDefaults.standard.set(json, forKey: storageKey)
     }
+  }
+
+  // MARK: - Tabs
+
+  /// A channel open in a tab, like a page in a browser tab.
+  struct ChannelTab: Identifiable, Hashable {
+    let id: UUID
+    var guild: GuildSnowflake?
+    var channel: ChannelSnowflake
+  }
+
+  /// The open tabs, in order. Empty until a second tab is opened, and emptied
+  /// again when only one is left: one tab is just the window.
+  private(set) var tabs: [ChannelTab] = []
+  /// The tab that picking a channel anywhere (sidebar, Quick Switcher, a link,
+  /// a notification) opens it in.
+  private(set) var activeTabID: UUID?
+
+  var activeTab: ChannelTab? { tabs.first { $0.id == activeTabID } }
+
+  @ObservationIgnored private var suppressTabSync = false
+
+  /// Changes the selection without the active tab following, for a server the
+  /// app shows on its own (iPhone Home falling back to a server), not one the
+  /// person picked.
+  func withoutTabSync(_ change: () -> Void) {
+    suppressTabSync = true
+    defer { suppressTabSync = false }
+    change()
+  }
+
+  /// The active tab follows the selection, so a channel picked anywhere opens
+  /// in the current tab, as a link does in a browser.
+  private func syncActiveTab() {
+    guard !suppressTabSync, let index = tabs.firstIndex(where: { $0.id == activeTabID }),
+      let channel = selectedChannel
+    else { return }
+    let guild = _selectedGuild
+    guard tabs[index].channel != channel || tabs[index].guild != guild else { return }
+    tabs[index].channel = channel
+    tabs[index].guild = guild
+    saveTabs()
+  }
+
+  /// Opens a channel in a new tab after the current one and switches to it.
+  /// The first time, the channel already open becomes the first tab.
+  func openInNewTab(guild: GuildSnowflake?, channel: ChannelSnowflake) {
+    if tabs.isEmpty, let current = selectedChannel {
+      let first = ChannelTab(id: UUID(), guild: _selectedGuild, channel: current)
+      tabs = [first]
+      activeTabID = first.id
+    }
+    let tab = ChannelTab(id: UUID(), guild: guild, channel: channel)
+    let after = tabs.firstIndex { $0.id == activeTabID }.map { $0 + 1 } ?? tabs.endIndex
+    tabs.insert(tab, at: after)
+    activate(tab)
+  }
+
+  /// A new tab with the channel that is open now, as ⌘T in a browser.
+  func duplicateCurrentTab() {
+    guard let channel = selectedChannel else { return }
+    openInNewTab(guild: _selectedGuild, channel: channel)
+  }
+
+  /// Shows a tab's channel. Goes round the server setter, which would open
+  /// the server's last channel instead of the tab's.
+  func activate(_ tab: ChannelTab) {
+    activeTabID = tab.id
+    if _selectedGuild != tab.guild {
+      suppressChannelSave = true
+      _selectedGuild = tab.guild
+      suppressChannelSave = false
+    }
+    selectedChannel = tab.channel
+    chatOpen = true
+    saveTabs()
+  }
+
+  /// The tab `step` places from the active one, wrapping round.
+  func activateTab(step: Int) {
+    guard tabs.count > 1, let index = tabs.firstIndex(where: { $0.id == activeTabID })
+    else { return }
+    let next = ((index + step) % tabs.count + tabs.count) % tabs.count
+    activate(tabs[next])
+  }
+
+  func close(_ tab: ChannelTab) {
+    // by id: the tab may have moved to another channel since it was passed
+    guard let index = tabs.firstIndex(where: { $0.id == tab.id }) else { return }
+    let wasActive = tab.id == activeTabID
+    tabs.remove(at: index)
+    if tabs.count <= 1 {
+      // the one left stays open, without a tab bar
+      if wasActive, let last = tabs.first { activate(last) }
+      tabs = []
+      activeTabID = nil
+    } else if wasActive {
+      activate(tabs[min(index, tabs.count - 1)])
+    }
+    saveTabs()
+  }
+
+  func closeOtherTabs(than tab: ChannelTab) {
+    if tab.id != activeTabID { activate(tab) }
+    tabs = []
+    activeTabID = nil
+    saveTabs()
+  }
+
+  /// Drops the matching tabs in every window, for a server left or a
+  /// conversation closed. Only from those events: at launch the server and
+  /// conversation lists fill gradually, so checking against them would drop
+  /// tabs that are fine.
+  static func dropTabs(where gone: (ChannelTab) -> Bool) {
+    for state in instances.values where !state.tabs.isEmpty {
+      state.pruneTabs { !gone($0) }
+    }
+  }
+
+  /// Drops tabs whose channel is gone (a server left, a channel deleted).
+  func pruneTabs(keeping exists: (ChannelTab) -> Bool) {
+    let kept = tabs.filter(exists)
+    guard kept.count != tabs.count else { return }
+    let active = activeTab
+    if kept.count <= 1 {
+      if let last = kept.first, active.map(exists) != true { activate(last) }
+      tabs = []
+      activeTabID = nil
+    } else {
+      tabs = kept
+      if let active, !exists(active), let first = kept.first { activate(first) }
+    }
+    saveTabs()
+  }
+
+  private let tabsKey = "AppState.ChannelTabs"
+
+  private func saveTabs() {
+    guard remembersSelection else { return }
+    let stored = tabs.map { tab in
+      [
+        "id": tab.id.uuidString, "guild": tab.guild?.rawValue ?? "",
+        "channel": tab.channel.rawValue,
+        "active": tab.id == activeTabID ? "1" : "",
+      ]
+    }
+    UserDefaults.standard.set(stored, forKey: tabsKey)
+  }
+
+  private func loadTabs() {
+    guard let stored = UserDefaults.standard.array(forKey: tabsKey) as? [[String: String]]
+    else { return }
+    let loaded: [ChannelTab] = stored.compactMap { entry in
+      guard let channel = entry["channel"], !channel.isEmpty else { return nil }
+      let guild = entry["guild"].flatMap { $0.isEmpty ? nil : GuildSnowflake($0) }
+      return ChannelTab(
+        id: entry["id"].flatMap(UUID.init(uuidString:)) ?? UUID(), guild: guild,
+        channel: ChannelSnowflake(channel))
+    }
+    guard loaded.count > 1 else { return }
+    tabs = loaded
+    let activeIndex = stored.firstIndex { $0["active"] == "1" } ?? 0
+    let active = loaded[min(activeIndex, loaded.count - 1)]
+    activeTabID = active.id
+    // the window opens on the active tab, whatever was saved as the last place
+    suppressChannelSave = true
+    _selectedGuild = active.guild
+    suppressChannelSave = false
+    selectedChannel = active.channel
   }
 
   // MARK: - Error state

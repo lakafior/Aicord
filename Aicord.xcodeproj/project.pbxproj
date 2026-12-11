@@ -234,6 +234,7 @@
 		B41F5C64A11572B4B480A74E /* RichPresenceEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E38A72AC89724C88BEE5FB9 /* RichPresenceEditor.swift */; };
 		BDE5D9945DEAF7729CD99416 /* SafariExtensionGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34F85AD5CC5B7FA6C495015 /* SafariExtensionGuide.swift */; };
 		C0F0A1B2C3D4E5F6A7B8C9D1 /* ForumChannelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F0A1B2C3D4E5F6A7B8C9D0 /* ForumChannelView.swift */; };
+		C0FFEE7AB5000000000000A2 /* ChannelTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE7AB5000000000000A1 /* ChannelTabs.swift */; };
 		C0FFEE012F00000000000002 /* PlaceContextMenus.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE012F00000000000001 /* PlaceContextMenus.swift */; };
 		C0FFEE012F00000000000004 /* ServerSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE012F00000000000003 /* ServerSettingsSheet.swift */; };
 		C0FFEE012F00000000000006 /* PinnedPlacesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE012F00000000000005 /* PinnedPlacesStore.swift */; };
@@ -520,6 +521,7 @@
 		B0B0C0DE000000000000000A /* AicordWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AicordWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B0B0C0DE0000000000000101 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
 		C0F0A1B2C3D4E5F6A7B8C9D0 /* ForumChannelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForumChannelView.swift; sourceTree = "<group>"; };
+		C0FFEE7AB5000000000000A1 /* ChannelTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelTabs.swift; sourceTree = "<group>"; };
 		C0FFEE012F00000000000001 /* PlaceContextMenus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceContextMenus.swift; sourceTree = "<group>"; };
 		C0FFEE012F00000000000003 /* ServerSettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerSettingsSheet.swift; sourceTree = "<group>"; };
 		C0FFEE012F00000000000005 /* PinnedPlacesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinnedPlacesStore.swift; sourceTree = "<group>"; };
@@ -686,6 +688,7 @@
 				D1A0C0DE0000000000000200 /* ServerOnboarding.swift */,
 				F34F85AD5CC5B7FA6C495015 /* SafariExtensionGuide.swift */,
 				E4A4EB17D56C7699B48F04A8 /* ServerInvitesView.swift */,
+				C0FFEE7AB5000000000000A1 /* ChannelTabs.swift */,
 				C0FFEE012F00000000000001 /* PlaceContextMenus.swift */,
 			);
 			path = Guilds;
@@ -1718,6 +1721,7 @@
 				D1A0C0DE0000000000000201 /* ServerOnboarding.swift in Sources */,
 				BDE5D9945DEAF7729CD99416 /* SafariExtensionGuide.swift in Sources */,
 				3755AD1F15283F948096ABD1 /* ServerInvitesView.swift in Sources */,
+				C0FFEE7AB5000000000000A2 /* ChannelTabs.swift in Sources */,
 				C0FFEE012F00000000000002 /* PlaceContextMenus.swift in Sources */,
 				AA4207CF2F2D1170006B8227 /* EmojiPicker.swift in Sources */,
 				AA2F51C32EE4ABCE00F18DB7 /* Storage.swift in Sources */,

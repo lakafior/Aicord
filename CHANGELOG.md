@@ -2,6 +2,18 @@
 
 Everything Aicord has added or fixed on top of [Paicord](https://github.com/llsc12/Paicord). The highlights are in the [README](README.md) and what's still to come in the [roadmap](ROADMAP.md).
 
+## Unreleased
+
+### Tabs
+
+- **New** · Channels in tabs, as in a browser: "Open in New Tab" in a channel's or conversation's menu opens a second one, and picking a channel anywhere opens it in the current tab. On the Mac and iPad the tabs are a strip above the chat (on the Mac ⌘T new tab, ⌃Tab and ⌃⇧Tab to move between them), with a mentions badge on each; on iPhone the chat's toolbar shows how many are open and lists them, with New Tab, swipe to close and a tap to switch. Tabs are kept between launches and drop servers you left
+
+### Chat
+
+- **Fixed** · On the Mac, opening a channel on a server with tens of thousands of members froze the app for seconds or stopped it responding: the member list now builds only the rows on screen
+- **Fixed** · Videos in messages crashed Aicord on the Mac and on iOS showed the crossed-out "can't play" icon until a second tap: they now open in the viewer and play there in the system's own player, one player per video, with sound also when the silent switch is on
+- **Fixed** · On iOS, tapping the quoted original above a reply did nothing: the whole line now jumps to the original and loads it when it is further back, as Show Thread does
+
 ## 0.1.15 (November 2026)
 
 ### Notifications
@@ -773,3 +785,9 @@ Zrobione autonomicznie na gałęzi; decyzje i lista do przeklikania w notatkach 
    - [x] Standardowe paczki naklejek Discorda w zakładce Stickers (`GET /sticker-packs`, raz na uruchomienie, `StickerPackStore`): po naklejkach serwerów, wysyłane zawsze (darmowe dla wszystkich); naklejki Lottie w pickerze rysowane nieruchomo tym samym rendererem co w wiadomościach.
    - [x] Captcha nad arkuszami: `.challengeSheets()` pokazuje captchę i MFA z najbardziej wewnętrznego widoku (zaproszenie, Add Friend), stały identyfikator captchy, zamknięcie captchy odpowiada na żądanie.
    - [x] Panel profilu w DM: akcje rozmowy w kolumnie przycisków pod Add Friend (`DMActionColumn`, `ProfileActionButtonStyle`).
+
+### 🧪 Karty kanałów i poprawki (11.12)
+   - [x] Karty kanałów jak w przeglądarce (iOS i macOS): `AicordAppState.tabs` i `activeTabID`, aktywna karta idzie za wyborem kanału (`syncActiveTab`), więc kanał wybrany gdziekolwiek otwiera się w bieżącej karcie; „Open in New Tab” w menu kanału i rozmowy. Przełączanie (`activate`) omija setter serwera, który otworzyłby ostatni kanał serwera zamiast kanału karty. Jedna karta = brak paska. Karty zapisane w `UserDefaults` (`AppState.ChannelTabs`), czyszczone przy wylogowaniu i przy opuszczeniu serwera lub zamknięciu rozmowy (z samych zdarzeń `GUILD_DELETE` bez `unavailable` i `CHANNEL_DELETE`, bo listy serwerów przy starcie wypełniają się stopniowo). Mac: pasek nad czatem, ⌘T, ⌃Tab/⌃⇧Tab, Close Tab w menu Go. iPad i układ LargeBaseplate na Macu: ten sam pasek (`ChannelTabStrip`). iPhone: przycisk z liczbą kart obok strzałki wstecz i arkusz z listą (New Tab, przesunięcie zamyka).
+   - [x] Lista członków na Macu: `ScrollView` + `LazyVStack` zamiast `List`, który na serwerach z dziesiątkami tysięcy osób przechodził przez wszystkie wiersze w `NSOutlineView` i zawieszał aplikację.
+   - [x] Wideo: `NativeVideoPlayer` (`AVPlayerView` / `AVPlayerViewController`) zamiast SwiftUI `VideoPlayer`, który crashował na Macu; w wiadomości tylko plakat z przyciskiem, odtwarzanie w przeglądarce załączników; na iOS kategoria `.playback`.
+   - [x] Cytat nad odpowiedzią na iOS: cała linia jest przyciskiem, który wywołuje `ChannelStore.jump(to:)`.

@@ -169,6 +169,7 @@ struct ChannelContextMenu: ViewModifier {
           showsGallery = true
         }
 
+        OpenInNewTabButton(guild: guildId, channel: channel.id)
         #if os(macOS)
           OpenInNewWindowButton(value: .init(guildId: guildId, channelId: channel.id))
         #endif
@@ -238,6 +239,8 @@ struct DMContextMenu: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contextMenu {
+        OpenInNewTabButton(guild: nil, channel: channel.id)
+        Divider()
         DMActionButtons(channel: channel, confirming: $confirming, error: $error)
       }
       .dmActionDialogs($confirming, error: $error)

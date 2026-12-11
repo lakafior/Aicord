@@ -208,6 +208,10 @@ class CurrentUserStore: DiscordDataStore {
 
   private func handleGuildDelete(_ unavailableGuild: UnavailableGuild) {
     guilds.removeValue(forKey: unavailableGuild.id)
+    // left or removed, not an outage: its tabs go
+    if unavailableGuild.unavailable != true {
+      AicordAppState.dropTabs { $0.guild == unavailableGuild.id }
+    }
   }
 
   private func handleRelationshipAdd(_ relationship: DiscordRelationship) {
@@ -243,6 +247,7 @@ class CurrentUserStore: DiscordDataStore {
 
   private func handlePrivateChannelDelete(_ channel: DiscordChannel) {
     privateChannels.removeValue(forKey: channel.id)
+    AicordAppState.dropTabs { $0.guild == nil && $0.channel == channel.id }
   }
 
   private func handleMessageCreate(_ message: Gateway.MessageCreate) {

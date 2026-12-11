@@ -94,6 +94,8 @@ import SwiftUI
     private var detail: some View {
       if let currentChannelStore {
         ChannelContentView(vm: currentChannelStore)
+          // an inset, so the chat scrolls below the tabs, not under them
+          .safeAreaInset(edge: .top, spacing: 0) { ChannelTabStrip() }
           // a fixed minimum keeps the chat and member list columns from resizing
           // each other in a loop (AppKit throws once it runs out of layout passes)
           .frame(minWidth: 0, maxWidth: .infinity)
@@ -276,6 +278,21 @@ import SwiftUI
         }
         .keyboardShortcut("o", modifiers: [.command, .shift])
         .disabled(actions?.currentChannel == nil)
+
+        // tabs, with a browser's shortcuts
+        Button("New Tab") { appState?.duplicateCurrentTab() }
+          .keyboardShortcut("t", modifiers: [.command])
+          .disabled(appState?.selectedChannel == nil || actions == nil)
+        Button("Show Previous Tab") { appState?.activateTab(step: -1) }
+          .keyboardShortcut(.tab, modifiers: [.control, .shift])
+          .disabled((appState?.tabs.count ?? 0) < 2 || actions == nil)
+        Button("Show Next Tab") { appState?.activateTab(step: 1) }
+          .keyboardShortcut(.tab, modifiers: [.control])
+          .disabled((appState?.tabs.count ?? 0) < 2 || actions == nil)
+        Button("Close Tab") {
+          if let appState, let tab = appState.activeTab { appState.close(tab) }
+        }
+        .disabled(appState?.activeTab == nil || actions == nil)
 
         Button("Mark Channel as Read") { actions?.markCurrentRead?() }
           .keyboardShortcut(.escape, modifiers: [.shift])
