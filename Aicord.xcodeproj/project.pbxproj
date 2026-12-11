@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1A6E0C0D00000000000000B2 /* LiveText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E0C0D00000000000000A2 /* LiveText.swift */; };
+		1A6E0C0D00000000000000B1 /* ImageKnowledge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E0C0D00000000000000A1 /* ImageKnowledge.swift */; };
 		6C8660D7732A463D4AAEE2CF /* MacBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EEA2E440036AAD84D0290C5 /* MacBackground.swift */; };
 		B0ADCA570000000000000002 /* SampleHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0ADCA570000000000000001 /* SampleHandler.swift */; };
 		B0ADCA570000000000000004 /* BroadcastLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0ADCA570000000000000003 /* BroadcastLink.swift */; };
@@ -298,6 +300,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		1A6E0C0D00000000000000A2 /* LiveText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveText.swift; sourceTree = "<group>"; };
+		1A6E0C0D00000000000000A1 /* ImageKnowledge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageKnowledge.swift; sourceTree = "<group>"; };
 		9EEA2E440036AAD84D0290C5 /* MacBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacBackground.swift; path = MacBackground.swift; sourceTree = "<group>"; };
 		B0ADCA570000000000000001 /* SampleHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
 		B0ADCA570000000000000003 /* BroadcastLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BroadcastLink.swift; sourceTree = "<group>"; };
@@ -1337,6 +1341,7 @@
 			isa = PBXGroup;
 			children = (
 				AAFACE1000000000000000B1 /* AnimatedImageRenderer.swift */,
+				1A6E0C0D00000000000000A2 /* LiveText.swift */,
 				AAFACE4000000000000000E1 /* DiscordImageURL.swift */,
 				AAFACE1100000000000000B2 /* NukeImage.swift */,
 				AAFACE1200000000000000B3 /* AicordImagePipeline.swift */,
@@ -1373,6 +1378,7 @@
 				AE75A1D340E73FC7AA430D8D /* ScamWarning.swift */,
 				99786A66C75D3846203C309A /* ChannelIndex.swift */,
 				5544B514A0125B34B4F88B6B /* ImageDescriptions.swift */,
+				1A6E0C0D00000000000000A1 /* ImageKnowledge.swift */,
 				AED4DBDA48D5758AEA039092 /* MessageIntelligenceSheet.swift */,
 				AED2EF9C47C2968DB26C8262 /* AskChannelSheet.swift */,
 				AE7E16B0D44CDBECA95ECA5C /* IntelligenceTools.swift */,
@@ -1653,6 +1659,7 @@
 				AEA0F807B973625EA9F2D537 /* ScamWarning.swift in Sources */,
 				044C78D9083D40903B75814E /* ChannelIndex.swift in Sources */,
 				0AFD5990586C92D6CFD99C40 /* ImageDescriptions.swift in Sources */,
+				1A6E0C0D00000000000000B1 /* ImageKnowledge.swift in Sources */,
 				AE5EA7C4000000000000F002 /* SearchSentence.swift in Sources */,
 				AEDA0F2608CBD5DF030505A5 /* MessageIntelligenceSheet.swift in Sources */,
 				AE475505035AA5BFC10BC23C /* AskChannelSheet.swift in Sources */,
@@ -1819,6 +1826,7 @@
 				AABED59E2E7F463A005BDD63 /* ChannelStore.swift in Sources */,
 				AAEB3D952ED60816008BDD1D /* ImpactGenerator.swift in Sources */,
 				AAFACE2000000000000000C1 /* AnimatedImageRenderer.swift in Sources */,
+				1A6E0C0D00000000000000B2 /* LiveText.swift in Sources */,
 				AAFACE4100000000000000E2 /* DiscordImageURL.swift in Sources */,
 				AAFACE2100000000000000C2 /* NukeImage.swift in Sources */,
 				AAFACE2200000000000000C3 /* AicordImagePipeline.swift in Sources */,

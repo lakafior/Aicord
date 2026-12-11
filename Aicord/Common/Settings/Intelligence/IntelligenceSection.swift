@@ -33,6 +33,7 @@ struct IntelligenceSettings: View {
   @AppStorage(Key.importantTopics) private var importantTopics = ""
   @AppStorage(Key.voiceOverImages) private var voiceOverImages = true
   @AppStorage(Key.voiceOverImagesAPI) private var voiceOverImagesAPI = false
+  @AppStorage(Key.indexImageText) private var indexImageText = true
 
   @State private var keyDraft = ""
   @State private var hasKey = IntelligenceKeychain.hasAPIKey
@@ -95,6 +96,16 @@ struct IntelligenceSettings: View {
     } footer: {
       Text(
         "Muted channels stay quiet, except for messages Apple Intelligence on this device thinks are for you: questions to you, your name, or your topics (comma separated). Only on-device, never through an API, at most 20 checks an hour. Uses the notification settings for everything else."
+      )
+    }
+
+    Section {
+      Toggle("Read Text in Images When Indexing", isOn: $indexImageText)
+    } header: {
+      Text("Images")
+    } footer: {
+      Text(
+        "Index Channel reads the text in the channel's images with Vision on this device, so search finds a screenshot by what's in it. Opening an image reads its text for Live Text. Nothing else is read in the background, and images are never sent to a model unless you ask for a description; descriptions you asked for are kept on this device and used again."
       )
     }
 

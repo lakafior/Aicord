@@ -207,7 +207,8 @@ struct AskChannelSheet: View {
     for entry in await index.matches(for: question, limit: limit * 2) {
       guard found.count < limit else { break }
       let id = MessageSnowflake(entry.id)
-      guard !skipping.contains(id),
+      // an image and its message's text are entries of their own
+      guard !skipping.contains(id), !found.contains(where: { $0.id == id }),
         let res = try? await gw.client.listMessages(channelId: channelId, around: id, limit: 1),
         let message = (try? res.decode())?.first(where: { $0.id == id })
       else { continue }

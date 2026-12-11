@@ -14,6 +14,13 @@ Everything Aicord has added or fixed on top of [Paicord](https://github.com/llsc
 - **Fixed** · Videos in messages crashed Aicord on the Mac and on iOS showed the crossed-out "can't play" icon until a second tap: they now open in the viewer and play there in the system's own player, one player per video, with sound also when the silent switch is on
 - **Fixed** · On iOS, tapping the quoted original above a reply did nothing: the whole line now jumps to the original and loads it when it is further back, as Show Thread does
 
+### Intelligence
+
+- **New** · Live Text in the image viewer: select and copy text in an image, look things up and open links, dates and codes found in it, on iPhone, iPad and Mac. The image is read on this device only while it's open, never in the background
+- **New** · Index Channel finds images by the text in them: with Read Text in Images (on by default, also in Settings → Intelligence), Vision reads the channel's images on this device while it builds the index, so a search like "screenshot with a 404 error" finds the message with that screenshot, marked "In an Image". Ask About This Channel reaches them too. Spoilers and media hidden by your filters are left out
+- **New** · Image descriptions are kept: a description an API model wrote (Describe Images, or VoiceOver with the API model) is saved on this device and used again instead of sending the image a second time, shown over the image in the viewer and added to the channel index. Regenerate asks for a new one. Descriptions are never asked for on their own
+- **Fixed** · Describe Images and VoiceOver descriptions saw only the middle of wide or tall images: the copy asked from Discord's media proxy was cut to a square. It now keeps the image's proportions
+
 ## 0.1.15 (November 2026)
 
 ### Notifications
@@ -676,6 +683,16 @@ Szczegóły, decyzje i testy: [PACK1_NOTES](https://github.com/lakafior/Aicord/b
    - [x] Przyciski i selecty (v1 i v2) wysyłają `POST /interactions` typ 3, modal typ 5 z natywnym arkuszem (`INTERACTION_MODAL_CREATE`), stany wysyłania i porażki, ephemeral z Dismiss, „thinking…”, opcja typu załącznik, komendy z menu kontekstowego w „Apps”.
    - [x] Forum: nowy post (tytuł, treść, tagi) i wyszukiwanie po nazwie (niesprawdzone na żywo, NAScin nie ma forum).
 
+
+### ✅ Etap 10: Intelligence — Live Text i wyszukiwanie po obrazkach (11.12)
+   - [x] `ImageKnowledgeStore`: jeden magazyn wiedzy o obrazku na urządzeniu, kluczowany ID załącznika, w `ChannelIndexes/ImageKnowledge.json` obok indeksów kanałów: tekst z Vision (pusty, gdy go nie ma) i opis z modelu API z nazwą modelu. Opis ma pierwszeństwo, tekst go uzupełnia. Wcześniej opisy żyły tylko w pamięci (`MessageIntelligenceCache`, `ImageDescriptions`) i przepadały po zamknięciu aplikacji. Opis zapisywany od razu, tekst z opóźnieniem 1 s (indeksowanie zmienia wiele obrazków naraz); Delete Index go nie rusza.
+   - [x] Describe Images i VoiceOver z modelem API najpierw biorą zapisany opis (bez wysyłania obrazka), a nowy zapisują; Regenerate pyta model od nowa. Zapasowy tekst z Vision przy błędzie modelu nie jest zapisywany jako opis.
+   - [x] Live Text w przeglądarce załączników (`LiveTextController` w `ZoomableImageView`): `ImageAnalyzer` (tekst, kody, Visual Look Up) tylko dla otwartego, nieanimowanego obrazka, `ImageAnalysisInteraction` na iOS, `ImageAnalysisOverlayView` jako podwidok obrazka na macOS. Gesty przeglądarki (dwuklik, przesuwanie, stuknięcie) ustępują, gdy pod palcem jest tekst albo element Live Text. Odczytany tekst trafia do magazynu, więc indeksowanie nie czyta obrazka drugi raz. Zapisany opis z modelu widać nad obrazkiem (`SavedImageDescription`).
+   - [x] Index Channel z obrazkami: po wiadomościach obrazki, które przeszły filtry (`readableImages`: bez spoilerów i ukrytych mediów), od najnowszych, najwyżej 400 na budowanie, każdy jako osobny wpis (`attachmentId`, klucz `id-attachmentId`) z tekstem „X shared an image: opis — tekst” i własnym wektorem, żeby długi tekst obrazka nie rozmywał wiadomości. Wynik z obrazka oznaczony „In an Image”. Ask About This Channel nie pobiera tej samej wiadomości dwa razy. Przełącznik Read Text in Images w arkuszu indeksu i w Settings → Intelligence → Images.
+   - [x] Bateria: żadnego OCR tego, co przewija się na ekranie, ani zamawiania opisów bez prośby.
+   - [x] Wyszukiwanie w indeksie rozpoznaje pytanie o obrazek („screenshot”, „zrzut”, „obrazek”, „zdjęcie”, „image”…): te słowa nie biorą udziału w dopasowaniu, a wpisy z obrazków dostają premię. Bez tego „screenshot z błędem 404” przegrywał z krótkimi wiadomościami o podobnym wektorze.
+   - [x] Poprawka: `imageData` prosił proxy Discorda o 1024×1024, a proxy przycina do podanego rozmiaru, więc opis i tekst szerokiego zrzutu ekranu widziały tylko środek („ot Found”). Teraz proporcje obrazka zostają.
+   - [x] Sprawdzone na żywo na Macu (NAScin, #ogólny, testowy zrzut z „404 Not Found”): zaznaczenie i kopiowanie tekstu Live Text, indeks 976 wiadomości i 2 obrazków, „screenshot z błędem 404” daje obrazek na pierwszym miejscu z „In an Image”, opis z Mistrala przetrwał ponowne uruchomienie i widać go w przeglądarce, Describe Images po restarcie bierze go bez wysyłania obrazka.
 
 ### ✅ Etap 10: Intelligence (faza 1 i 2)
 Szczegóły, decyzje, testy i ryzyka: [INTELLIGENCE_NOTES](https://github.com/lakafior/Aicord/blob/efa23601c9df2f55bed5f99ca5902f61bf246732/docs/INTELLIGENCE_NOTES.md). Wszystko tylko do odczytu; przez zewnętrzne API testowane wyłącznie na treści z NAScin.

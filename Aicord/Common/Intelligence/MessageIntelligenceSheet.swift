@@ -490,13 +490,19 @@ extension MessageIntelligenceSheet {
     }
   }
 
-  /// A smaller copy from Discord's media proxy.
+  /// A smaller copy from Discord's media proxy, at most 1024 points on its
+  /// longer side. Both sides keep the image's proportions: the proxy crops to
+  /// the size it's given, so a square 1024×1024 cut wide screenshots down.
   static func imageData(_ attachment: DiscordChannel.Message.Attachment) async throws -> Data {
     var components = URLComponents(string: attachment.proxy_url)
     let existing = components?.queryItems ?? []
-    components?.queryItems = existing + [
-      .init(name: "width", value: "1024"), .init(name: "height", value: "1024"),
-    ]
+    if let width = attachment.width, let height = attachment.height, width > 0, height > 0 {
+      let scale = min(1, 1024 / Double(max(width, height)))
+      components?.queryItems = existing + [
+        .init(name: "width", value: String(max(1, Int(Double(width) * scale)))),
+        .init(name: "height", value: String(max(1, Int(Double(height) * scale)))),
+      ]
+    }
     let url = components?.url ?? URL(string: attachment.url)!
     let (data, _) = try await URLSession.shared.data(from: url)
     return data
@@ -520,8 +526,11 @@ extension MessageIntelligenceSheet {
     var points: [SummaryPoint] = []
     for (index, image) in images.prefix(4).enumerated() {
       phase = .working(String(localized: "Reading image \(index + 1) of \(images.count)…"))
-      guard let data = try? await Self.imageData(image) else { continue }
-      let text = await Self.recognizedText(in: data)
+      if let description = ImageKnowledgeStore.shared.description(for: image.id) {
+        points.append(SummaryPoint(text: description, refs: []))
+        continue
+      }
+      guard let text = await ImageKnowledgeStore.shared.recognizedText(for: image) else { continue }
       points.append(
         SummaryPoint(
           text: text.isEmpty
@@ -545,11 +554,24 @@ extension MessageIntelligenceSheet {
       return
     }
     var points: [SummaryPoint] = []
+    let store = ImageKnowledgeStore.shared
+    // descriptions are kept on this device: asked for again only on Regenerate
+    let reusesSaved = runID == 0
     for (index, image) in images.prefix(4).enumerated() {
       try Task.checkCancellation()
+      if reusesSaved, let saved = store.description(for: image.id) {
+        points.append(SummaryPoint(text: saved, refs: []))
+        continue
+      }
       phase = .working(String(localized: "Describing image \(index + 1) of \(images.count)…"))
       let data = try await Self.imageData(image)
-      let text = await Self.recognizedText(in: data)
+      let text: String
+      if let known = store.knowledge(for: image.id)?.recognizedText {
+        text = known
+      } else {
+        text = await Self.recognizedText(in: data)
+        store.setRecognizedText(text, for: image.id)
+      }
       let type = image.content_type ?? "image/png"
       do {
         let reply = try await client.complete([
@@ -563,6 +585,7 @@ extension MessageIntelligenceSheet {
               .image(url: "data:\(type);base64,\(data.base64EncodedString())"),
             ])),
         ])
+        store.setDescription(reply, model: client.model, for: image.id)
         points.append(SummaryPoint(text: reply, refs: []))
       } catch {
         // the model may not see images: fall back to the text Vision found
