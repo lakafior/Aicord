@@ -503,11 +503,22 @@ private struct ZoomableImageView: View {
   @Binding var isPresented: Bool
   var onSingleTap: (() -> Void)? = nil
   var body: some View {
-    #if os(iOS)
-      IOSZoomableImageView(attachment: attachment, onSingleTap: onSingleTap)
-    #elseif os(macOS)
-      MacOSZoomableImageView(attachment: attachment, isPresented: $isPresented)
-    #endif
+    Group {
+      #if os(iOS)
+        IOSZoomableImageView(attachment: attachment, onSingleTap: onSingleTap)
+      #elseif os(macOS)
+        MacOSZoomableImageView(attachment: attachment, isPresented: $isPresented)
+      #endif
+    }
+    .overlay(alignment: .bottomLeading) {
+      SavedImageDescription(media: attachment)
+        .padding(16)
+        #if os(iOS)
+          // clear of the carousel and the Live Text button
+          .padding(.bottom, 84)
+          .padding(.trailing, 56)
+        #endif
+    }
   }
 
   #if os(iOS)
@@ -542,11 +553,16 @@ private struct ZoomableImageView: View {
         context.coordinator.imageView = imageView
         context.coordinator.scrollView = scrollView
 
+        let liveText = LiveTextController()
+        liveText.attach(to: imageView)
+        context.coordinator.liveText = liveText
+
         let doubleTap = UITapGestureRecognizer(
           target: context.coordinator,
           action: #selector(Coordinator.handleDoubleTap(_:))
         )
         doubleTap.numberOfTapsRequired = 2
+        doubleTap.delegate = context.coordinator
         scrollView.addGestureRecognizer(doubleTap)
 
         let singleTap = UITapGestureRecognizer(
@@ -555,6 +571,7 @@ private struct ZoomableImageView: View {
         )
         singleTap.numberOfTapsRequired = 1
         singleTap.require(toFail: doubleTap)
+        singleTap.delegate = context.coordinator
         scrollView.addGestureRecognizer(singleTap)
 
         return scrollView
@@ -564,7 +581,8 @@ private struct ZoomableImageView: View {
         context.coordinator.onSingleTap = onSingleTap
         if let url = url, context.coordinator.currentURL != url {
           context.coordinator.currentURL = url
-          context.coordinator.imageView?.load(url: url) { imageSize in
+          context.coordinator.liveText?.reset()
+          context.coordinator.imageView?.load(url: url) { [attachment] imageSize in
             guard let imageView = context.coordinator.imageView else {
               return
             }
@@ -588,6 +606,7 @@ private struct ZoomableImageView: View {
             uiView.zoomScale = 1.0
 
             context.coordinator.centerImage(in: uiView)
+            context.coordinator.liveText?.analyze(attachment)
           }
         } else {
           if let imageView = context.coordinator.imageView,
@@ -626,9 +645,18 @@ private struct ZoomableImageView: View {
         Coordinator()
       }
 
-      class Coordinator: NSObject, UIScrollViewDelegate {
+      class Coordinator: NSObject, UIScrollViewDelegate, UIGestureRecognizerDelegate {
         var imageView: AnimatedImagePlayerView?
         var scrollView: UIScrollView?
+        var liveText: LiveTextController?
+
+        // taps on text Live Text found are its own
+        func gestureRecognizer(
+          _ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch
+        ) -> Bool {
+          guard let imageView, let liveText else { return true }
+          return !liveText.handles(touch.location(in: imageView))
+        }
         var currentURL: URL?
         var onSingleTap: (() -> Void)?
 
@@ -736,17 +764,25 @@ private struct ZoomableImageView: View {
         context.coordinator.containerView = containerView
         context.coordinator.scrollView = scrollView
 
+        // a subview of the image, not of the container: the clip view takes
+        // the container's first subview for the image
+        let liveText = LiveTextController()
+        liveText.attach(to: imageView)
+        context.coordinator.liveText = liveText
+
         let doubleTap = NSClickGestureRecognizer(
           target: context.coordinator,
           action: #selector(Coordinator.handleDoubleTap(_:))
         )
         doubleTap.numberOfClicksRequired = 2
+        doubleTap.delegate = context.coordinator
         imageView.addGestureRecognizer(doubleTap)
 
         let panGesture = NSPanGestureRecognizer(
           target: context.coordinator,
           action: #selector(Coordinator.handlePan(_:))
         )
+        panGesture.delegate = context.coordinator
         imageView.addGestureRecognizer(panGesture)
 
         let backgroundTap = NSClickGestureRecognizer(
@@ -762,8 +798,9 @@ private struct ZoomableImageView: View {
       func updateNSView(_ nsView: NSScrollView, context: Context) {
         if let url = url, context.coordinator.currentURL != url {
           context.coordinator.currentURL = url
+          context.coordinator.liveText?.reset()
           context.coordinator.imageView?.load(url: url) {
-            [weak nsView, context] imageSize in
+            [weak nsView, context, attachment] imageSize in
             guard let nsView = nsView,
               let imageView = context.coordinator.imageView,
               let containerView = context.coordinator.containerView
@@ -789,6 +826,7 @@ private struct ZoomableImageView: View {
               origin: CGPoint(x: originX, y: originY),
               size: fittedSize
             )
+            context.coordinator.liveText?.analyze(attachment)
           }
         }
       }
@@ -798,10 +836,17 @@ private struct ZoomableImageView: View {
       }
 
       @MainActor
-      class Coordinator: NSObject {
+      class Coordinator: NSObject, NSGestureRecognizerDelegate {
         var imageView: AnimatedImagePlayerView?
         var containerView: NSView?
         var scrollView: NSScrollView?
+        var liveText: LiveTextController?
+
+        // clicks and drags on text Live Text found are its own
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: NSGestureRecognizer) -> Bool {
+          guard let imageView, let liveText else { return true }
+          return !liveText.handles(gestureRecognizer.location(in: imageView))
+        }
         var currentURL: URL?
         var isPresented: Binding<Bool>
 

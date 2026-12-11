@@ -36,6 +36,7 @@ enum IntelligencePreferences {
     static let imageDescriptions = "Intelligence.ImageDescriptions"
     static let voiceOverImages = "Intelligence.VoiceOverImages"
     static let voiceOverImagesAPI = "Intelligence.VoiceOverImagesAPI"
+    static let indexImageText = "Intelligence.IndexImageText"
   }
 
   static var defaults: UserDefaults { .standard }
@@ -51,6 +52,9 @@ enum IntelligencePreferences {
 
   /// Sending images to the API model for VoiceOver descriptions. Off unless chosen.
   static var voiceOverImagesAPI: Bool { defaults.bool(forKey: Key.voiceOverImagesAPI) }
+
+  /// Reading text in a channel's images when you index it, on this device.
+  static var indexImageText: Bool { defaults.object(forKey: Key.indexImageText) as? Bool ?? true }
 
   /// Context window of the API model, in tokens. 32k fits most hosted models;
   /// small local models can be set lower.

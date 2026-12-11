@@ -5,7 +5,10 @@
 //  "Index Channel": the last N messages of a channel kept on this device with
 //  a sentence vector each, so they can be searched by meaning and Ask About
 //  This Channel can reach further back than the recent messages. Built and
-//  searched on the device; the index never leaves it.
+//  searched on the device; the index never leaves it. Images get entries of
+//  their own with the text Vision reads in them and any description an API
+//  model wrote earlier (ImageKnowledgeStore), so a screenshot can be found by
+//  what it shows.
 //
 
 import AicordKit
@@ -19,6 +22,11 @@ struct ChannelIndex: Codable, Sendable {
     var text: String
     /// Float32 sentence vector, when the on-device model was there.
     var vector: Data?
+    /// Set when the entry is an image of the message rather than its text.
+    var attachmentId: String?
+
+    var key: String { attachmentId.map { "\(id)-\($0)" } ?? id }
+    var isImage: Bool { attachmentId != nil }
 
     var floats: [Float]? {
       vector.map { data in
@@ -100,6 +108,7 @@ struct ChannelIndexSheet: View {
     case idle
     case fetching(Int, of: Int)
     case embedding(Int, of: Int)
+    case readingImages(Int, of: Int)
     case failed(String)
   }
 
@@ -114,6 +123,7 @@ struct ChannelIndexSheet: View {
   @State private var searched = false
   @State private var confirmingDelete = false
   @State private var vectorsAvailable: Bool?
+  @AppStorage(IntelligencePreferences.Key.indexImageText) private var readsImages = true
 
   var body: some View {
     NavigationStack {
@@ -171,13 +181,15 @@ struct ChannelIndexSheet: View {
         }
       }
       .disabled(isWorking)
+      Toggle("Read Text in Images", isOn: $readsImages)
+        .disabled(isWorking)
       Button("Build Index") { start(update: false) }
         .disabled(isWorking)
     } header: {
       Text("Index \(channelName)")
     } footer: {
       Text(
-        "Aicord reads the channel's last messages, 100 at a time, and keeps them on this device with a vector for their meaning, so you can search them by what they say and Ask About This Channel can reach further back. Nothing is sent anywhere. Messages hidden by your filters are left out."
+        "Aicord reads the channel's last messages, 100 at a time, and keeps them on this device with a vector for their meaning, so you can search them by what they say and Ask About This Channel can reach further back. With Read Text in Images, Vision reads the text in the channel's images on this device too, along with descriptions an API model already wrote, so you can find a screenshot by what's in it. Nothing is sent anywhere. Messages and media hidden by your filters are left out."
       )
     }
   }
@@ -189,14 +201,21 @@ struct ChannelIndexSheet: View {
         .onSubmit(search)
       Button("Search", action: search)
         .disabled(query.trimmingCharacters(in: .whitespaces).isEmpty || searching)
-      ForEach(results, id: \.id) { entry in
+      ForEach(results, id: \.key) { entry in
         Button {
           open(entry)
         } label: {
           VStack(alignment: .leading, spacing: 2) {
-            Text(entry.date, format: .dateTime.day().month().year().hour().minute())
-              .font(.caption)
-              .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+              Text(entry.date, format: .dateTime.day().month().year().hour().minute())
+              if entry.isImage {
+                Label("In an Image", systemImage: "photo")
+                  .labelStyle(.titleAndIcon)
+                  .foregroundStyle(.tint)
+              }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
             Text(entry.text)
               .lineLimit(4)
           }
@@ -218,7 +237,11 @@ struct ChannelIndexSheet: View {
 
   private func statusSection(_ index: ChannelIndex) -> some View {
     Section {
-      LabeledContent("Messages", value: index.entries.count.formatted())
+      LabeledContent("Messages", value: index.entries.filter { !$0.isImage }.count.formatted())
+      let images = index.entries.filter(\.isImage).count
+      if images > 0 {
+        LabeledContent("Images with Text", value: images.formatted())
+      }
       if let first = index.entries.first?.date, let last = index.entries.last?.date {
         LabeledContent("From") {
           Text("\(first.formatted(date: .abbreviated, time: .omitted)) – \(last.formatted(date: .abbreviated, time: .omitted))")
@@ -228,6 +251,8 @@ struct ChannelIndexSheet: View {
       LabeledContent("Updated") {
         Text(index.updated, format: .relative(presentation: .named))
       }
+      Toggle("Read Text in Images", isOn: $readsImages)
+        .disabled(isWorking)
       Button("Add New Messages") { start(update: true) }
         .disabled(isWorking)
       Button("Delete Index", role: .destructive) { confirmingDelete = true }
@@ -268,6 +293,13 @@ struct ChannelIndexSheet: View {
         }
         Button("Cancel", role: .cancel) { task?.cancel() }
       }
+    case .readingImages(let done, let total):
+      Section {
+        ProgressView(value: Double(done), total: Double(max(total, 1))) {
+          Text("Reading text in images… \(done) of \(total)")
+        }
+        Button("Cancel", role: .cancel) { task?.cancel() }
+      }
     case .failed(let reason):
       Section {
         Label(reason, systemImage: "exclamationmark.triangle")
@@ -278,7 +310,7 @@ struct ChannelIndexSheet: View {
 
   private var isWorking: Bool {
     switch phase {
-    case .fetching, .embedding: true
+    case .fetching, .embedding, .readingImages: true
     default: false
     }
   }
@@ -362,14 +394,60 @@ struct ChannelIndexSheet: View {
       entries.append(
         .init(id: message.id.rawValue, date: message.timestamp.date, text: text, vector: vector))
     }
+    if readsImages {
+      entries += try await imageEntries(of: transcript.messages)
+    }
 
     var result =
       existing
       ?? ChannelIndex(channelId: channelId.rawValue, created: .now, updated: .now, entries: [])
-    let known = Set(result.entries.map(\.id))
-    result.entries += entries.filter { !known.contains($0.id) }
-    result.entries.sort { MessageSnowflake($0.id) < MessageSnowflake($1.id) }
+    let known = Set(result.entries.map(\.key))
+    result.entries += entries.filter { !known.contains($0.key) }
+    result.entries.sort {
+      $0.id == $1.id
+        ? ($0.attachmentId ?? "") < ($1.attachmentId ?? "")
+        : MessageSnowflake($0.id) < MessageSnowflake($1.id)
+    }
     result.updated = .now
     try ChannelIndexFiles.save(result)
   }
+
+  /// Entries for the images of messages the transcript kept: the text Vision
+  /// reads in each (kept in ImageKnowledgeStore, so it's read once) and any
+  /// description an API model wrote earlier. Only images the content
+  /// settings show, never spoilers; one at a time, the newest first.
+  private func imageEntries(of messages: [DiscordChannel.Message]) async throws
+    -> [ChannelIndex.Entry]
+  {
+    let store = ImageKnowledgeStore.shared
+    let images = messages.reversed().flatMap { message in
+      MessageIntelligenceSheet.readableImages(of: message, gw: gw).map { (message, $0) }
+    }
+    .prefix(Self.maxImages)
+    var entries: [ChannelIndex.Entry] = []
+    defer { store.flush() }
+    for (offset, (message, image)) in images.enumerated() {
+      try Task.checkCancellation()
+      phase = .readingImages(offset, of: images.count)
+      _ = await store.recognizedText(for: image)
+      guard let knowledge = store.knowledge(for: image.id), !knowledge.searchText.isEmpty
+      else { continue }
+      let author = message.member?.nick ?? message.author?.global_name ?? message.author?.username
+      let alt = image.description.map { " (\($0))" } ?? ""
+      let text = String(
+        "\(author ?? "Someone") shared an image\(alt): \(knowledge.searchText)"
+          .prefix(1_200))
+      let vector = await SentenceEmbedder.shared.vector(for: text).map { floats in
+        floats.withUnsafeBufferPointer { Data(buffer: $0) }
+      }
+      entries.append(
+        .init(
+          id: message.id.rawValue, date: message.timestamp.date, text: text, vector: vector,
+          attachmentId: image.id.rawValue))
+    }
+    return entries
+  }
+
+  /// Images read per build, newest first: about a second each.
+  private static let maxImages = 400
 }

@@ -5,7 +5,7 @@
 //  What VoiceOver reads for an image in a chat: Discord's alt text when the
 //  sender wrote one, otherwise the text Vision finds in the image on this
 //  device, and, only when chosen, a short description from the API model.
-//  Nothing runs unless VoiceOver is on.
+//  Nothing runs unless VoiceOver is on. Both are kept in ImageKnowledgeStore.
 //
 
 import AicordKit
@@ -60,14 +60,26 @@ final class ImageDescriptions {
   private static func describe(
     _ attachment: DiscordChannel.Message.Attachment, inDirectMessage: Bool
   ) async -> String {
+    let store = ImageKnowledgeStore.shared
+    // a description kept from earlier is the best there is, and costs nothing
+    if let saved = store.description(for: attachment.id) {
+      return String(localized: "Image: \(saved)")
+    }
     guard let data = try? await MessageIntelligenceSheet.imageData(attachment) else {
       return basicLabel(for: attachment)
     }
-    let text = await MessageIntelligenceSheet.recognizedText(in: data)
-      .replacingOccurrences(of: "\n", with: " ")
-    if let description = await apiDescription(
+    let read: String
+    if let known = store.knowledge(for: attachment.id)?.recognizedText {
+      read = known
+    } else {
+      read = await MessageIntelligenceSheet.recognizedText(in: data)
+      store.setRecognizedText(read, for: attachment.id)
+    }
+    let text = read.replacingOccurrences(of: "\n", with: " ")
+    if let (description, model) = await apiDescription(
       of: data, type: attachment.content_type, inDirectMessage: inDirectMessage)
     {
+      store.setDescription(description, model: model, for: attachment.id)
       return String(localized: "Image: \(description)")
     }
     if text.isEmpty {
@@ -79,7 +91,7 @@ final class ImageDescriptions {
   /// Only with "Describe with the API Model" on, an API model chosen, and
   /// direct messages allowed when the image is in one.
   private static func apiDescription(of data: Data, type: String?, inDirectMessage: Bool) async
-    -> String?
+    -> (String, model: String)?
   {
     guard IntelligencePreferences.voiceOverImagesAPI,
       case .success(let model) = IntelligenceModel.current(isDirectMessage: inDirectMessage),
@@ -96,7 +108,9 @@ final class ImageDescriptions {
           .image(url: "data:\(type ?? "image/png");base64,\(data.base64EncodedString())"),
         ])),
     ])
-    return reply?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+    return reply?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty.map {
+      ($0, client.model)
+    }
   }
 }
 

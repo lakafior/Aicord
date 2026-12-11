@@ -289,6 +289,9 @@ struct AnimatedImageRenderer: View {
 
     private var staticSize: CGSize?
 
+    /// The picture shown when it's a still image (not animated), for Live Text.
+    private(set) var stillImage: CGImage?
+
     var naturalSize: CGSize? {
       if let source, source.pixelSize.width > 0, source.pixelSize.height > 0 {
         return source.pixelSize
@@ -300,6 +303,7 @@ struct AnimatedImageRenderer: View {
       stop()
       source = nil
       staticSize = CGSize(width: image.width, height: image.height)
+      stillImage = image
       layer.contents = image
       invalidateIntrinsicContentSize()
     }
@@ -327,6 +331,7 @@ struct AnimatedImageRenderer: View {
       guard source !== newSource else { return }
       stop()
       source = newSource
+      stillImage = nil
       frameIndex = 0
       elapsed = 0
       newSource.prefetchIfAffordable()
@@ -389,6 +394,9 @@ struct AnimatedImageRenderer: View {
 
     private var staticSize: CGSize?
 
+    /// The picture shown when it's a still image (not animated), for Live Text.
+    private(set) var stillImage: CGImage?
+
     var naturalSize: CGSize? {
       if let source, source.pixelSize.width > 0, source.pixelSize.height > 0 {
         return source.pixelSize
@@ -400,6 +408,7 @@ struct AnimatedImageRenderer: View {
       stop()
       source = nil
       staticSize = CGSize(width: image.width, height: image.height)
+      stillImage = image
       layer?.contents = image
       invalidateIntrinsicContentSize()
     }
@@ -429,6 +438,7 @@ struct AnimatedImageRenderer: View {
       guard source !== newSource else { return }
       stop()
       source = newSource
+      stillImage = nil
       frameIndex = 0
       elapsed = 0
       newSource.prefetchIfAffordable()
