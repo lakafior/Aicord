@@ -6,16 +6,6 @@ Kierunek: czysty **Swift 6**, **iOS 26 i macOS 26**, natywne **SwiftUI** z **Liq
 
 ---
 
-### 🔜 Zrzuty ekranu: dalsze ekrany w trybie demo
-Galeria w README pokazuje na razie czat, serwer i DM-y. Dane demo (`Aicord/Demo/`) i ujęcia w `scripts/screenshots.sh` do dopisania:
-   - [ ] Panel rozmowy głosowej z mówiącymi (stan połączenia bez prawdziwego voice).
-   - [ ] Intelligence: podsumowanie kanału albo Catch Up z linkami do wiadomości (gotowa odpowiedź zamiast modelu).
-   - [ ] Narzędzia moderatora: ustawienia serwera, role i uprawnienia.
-   - [ ] Galeria kanału, wyszukiwarka i ustawienia.
-   - [ ] Widżet i Live Activity.
-
----
-
 ### 🔜 Etap 7: Własne biblioteki zamiast forków (`AicordKit`, `Textual`)
 Biblioteka to już `AicordKit` (zrobione: patrz CHANGELOG i [SLIM_NOTES](https://github.com/lakafior/Aicord/blob/efa23601c9df2f55bed5f99ca5902f61bf246732/docs/SLIM_NOTES.md)). Zostały propozycje z tamtej pracy:
 4. **Dalej:**
@@ -76,8 +66,6 @@ Paczki 1 i 2 zrobione (szczegóły w CHANGELOG, [PACK1_NOTES](https://github.com
 
 ### 🔜 Etap 14: Reszta do Discorda 1:1
 1. **Powiadomienia:** (granica opisana w README 1.11)
-   - [ ] Sprawdzić, ile da się wycisnąć z odświeżania w tle na iOS bez łamania zasad.
-   - [ ] Powiadomienia przez Maca, przed pierwszym wydaniem z nimi: w CloudKit Console indeksy `RelayNotification` (`recordName` Queryable, `createdAt` Queryable i Sortable) i Deploy Schema Changes do Production; sekret `MACOS_PROVISIONING_PROFILE` (profil Developer ID z iCloud i Push) i `MACOS_TEAM_ID` = `5TA8RF548P`. Potem test na buildzie PAL i notaryzowanym Macu (Production).
    - [ ] Powiadomienia przez Maca, później: Notification Service Extension, żeby treść szła w `encryptedValues`; licznik na ikonie z pushy (CloudKit liczy go sam, sprawdzić i ewentualnie `shouldBadge = false`).
 2. **Wideo:** (nadawanie wideo i ekranu jest w Etapie 9)
    - [ ] Wideo jest napisane w całości (odbiór kamer i Go Live, własna kamera, udostępnianie ekranu z Maca; szczegóły w CHANGELOG), ale nie było testowane na żywo. Do przeklikania z drugą osobą: kamera, Go Live z dźwiękiem, udostępnianie ekranu z Maca i z iOS (także w poziomie i po przejściu do innej aplikacji), dwa obrazy naraz, pełny ekran, rozmowa DM, wyłączenie i ponowne włączenie obrazu, dołączenie w trakcie streamu, przejście DAVE, gdy ktoś wchodzi lub wychodzi. Niepewne miejsca, od których zacząć, gdy obrazu nie ma: numer grupy DAVE streamu (`rtc_server_id − 1`), sesja w Identify streamu, prośba o klatkę kluczową i o retransmisję (RTCP PLI i NACK), `any: 100` w Media Sink Wants, typy pakietów 101–104. Po stronie nadawania: rozszerzenie nagłówka RTP (element 5), wybór kodeka do wysyłania (wysyłamy tylko H.264), `self_video` i Create Stream.
@@ -111,16 +99,3 @@ Pomysł na kiedyś. Webhook kanału albo token własnego bota pozwala wysyłać 
    - [ ] Logi usuniętych i edytowanych wiadomości dla moderatorów, skrót z kanałów i alerty po słowach w tle, oficjalnie przez intent Message Content.
    - [ ] Prosty kreator komend bez kodu (komenda, odpowiedź, przyciski).
 - Podstawa: obsługa interakcji z sesji bot-interactions (`tools/testbot/`, `POST /interactions`). Część modeli bota wycięta w Etapie 7 trzeba przywrócić w `AicordKit`.
-
----
-
-### 🔜 Etap 12: Wydania — macOS i iOS w GitHub Releases
-Na końcu, gdy aplikacja jest stabilna. Przygotowane w nocy 30/31.10 (niczego nie uruchomiono na GitHubie): `release.yml` (iOS, `.ipa`, Release, źródło AltStore na Pages), `release_macos.yml` (szkic podpisu i notaryzacji) i `scripts/altstore_source.py`. Kroki i sekrety: [CONTRIBUTING](.github/CONTRIBUTING.md#releasing).
-1. **macOS: podpisana aplikacja z aktualizacjami:**
-   - [ ] Dodać sekrety (certyfikat Developer ID jako .p12, klucz API App Store Connect) i sprawdzić `release_macos.yml` na pierwszym tagu (wymaga płatnego konta Apple Developer).
-2. **iOS: niepodpisana `.ipa` i źródło AltStore:**
-   - [ ] Włączyć GitHub Pages (Source: GitHub Actions) i wypchnąć pierwszy tag `v*`; sprawdzić, że AltStore i SideStore przyjmują źródło i instalują `.ipa`.
-   - [ ] Ikona źródła w większym rozmiarze (dziś 128 px z rozszerzenia Safari) i zrzuty ekranu w źródle.
-   - [ ] Sprawdzić uprawnienia i rozszerzenia pod darmowe konto: AltStore podpisuje kontem użytkownika, a darmowe konto ma limit 3 App ID, więc każde rozszerzenie (np. Safari z Etapu 8) zjada jedno miejsce. Push i inne uprawnienia płatnego konta nie zadziałają. Rozszerzenie widżetów to trzeci App ID, a podpis AltStore zmienia ID App Group (widżet może zostać pusty). Od 13.11 jest też czwarte rozszerzenie (Broadcast, udostępnianie ekranu): na darmowym koncie w AltStore instalacja może się przez nie nie udać, a po zmianie ID App Group przez AltStore rozszerzenie nie znajdzie aplikacji (powie, żeby najpierw dołączyć do rozmowy). LiveContainer i AltStore PAL tego limitu nie mają.
-3. **Opis wydań:**
-   - [ ] Instrukcja instalacji w README (link do źródła AltStore). Notatki do wydania są brane z najnowszej sekcji `CHANGELOG.md` automatycznie.
