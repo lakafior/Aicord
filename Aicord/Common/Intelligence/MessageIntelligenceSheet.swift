@@ -490,13 +490,19 @@ extension MessageIntelligenceSheet {
     }
   }
 
-  /// A smaller copy from Discord's media proxy.
+  /// A smaller copy from Discord's media proxy, at most 1024 points on its
+  /// longer side. Both sides keep the image's proportions: the proxy crops to
+  /// the size it's given, so a square 1024×1024 cut wide screenshots down.
   static func imageData(_ attachment: DiscordChannel.Message.Attachment) async throws -> Data {
     var components = URLComponents(string: attachment.proxy_url)
     let existing = components?.queryItems ?? []
-    components?.queryItems = existing + [
-      .init(name: "width", value: "1024"), .init(name: "height", value: "1024"),
-    ]
+    if let width = attachment.width, let height = attachment.height, width > 0, height > 0 {
+      let scale = min(1, 1024 / Double(max(width, height)))
+      components?.queryItems = existing + [
+        .init(name: "width", value: String(max(1, Int(Double(width) * scale)))),
+        .init(name: "height", value: String(max(1, Int(Double(height) * scale)))),
+      ]
+    }
     let url = components?.url ?? URL(string: attachment.url)!
     let (data, _) = try await URLSession.shared.data(from: url)
     return data
@@ -559,8 +565,13 @@ extension MessageIntelligenceSheet {
       }
       phase = .working(String(localized: "Describing image \(index + 1) of \(images.count)…"))
       let data = try await Self.imageData(image)
-      let text = await Self.recognizedText(in: data)
-      store.setRecognizedText(text, for: image.id)
+      let text: String
+      if let known = store.knowledge(for: image.id)?.recognizedText {
+        text = known
+      } else {
+        text = await Self.recognizedText(in: data)
+        store.setRecognizedText(text, for: image.id)
+      }
       let type = image.content_type ?? "image/png"
       do {
         let reply = try await client.complete([

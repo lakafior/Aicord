@@ -43,18 +43,52 @@ struct ChannelIndex: Codable, Sendable {
 
   var hasVectors: Bool { entries.contains { $0.vector != nil } }
 
-  /// The entries that match `query` best, best first.
+  /// The entries that match `query` best, best first. A query that asks for
+  /// an image ("screenshot with a 404 error", "zdjęcie paragonu") is matched
+  /// without those words, and image entries count for more.
   func matches(for query: String, limit: Int) async -> [Entry] {
     guard !entries.isEmpty else { return [] }
+    let (rest, wantsImage) = Self.imageIntent(in: query)
+    let query = rest.isEmpty ? query : rest
     let queryVector = await SentenceEmbedder.shared.vector(for: query)
-    let scores = SemanticRanker.scores(
+    var scores = SemanticRanker.scores(
       query: query, documents: entries.map(\.text), queryVector: queryVector,
       documentVectors: entries.map(\.floats))
+    if wantsImage {
+      for index in entries.indices where entries[index].isImage && scores[index] > 0.05 {
+        scores[index] += 0.3
+      }
+    }
     return entries.indices
       .filter { scores[$0] > 0.15 }
       .sorted { scores[$0] > scores[$1] }
       .prefix(limit)
       .map { entries[$0] }
+  }
+}
+
+extension ChannelIndex {
+  /// Word beginnings that ask for an image, in English and Polish, folded
+  /// like SemanticRanker's terms.
+  private static let imageWords = [
+    "screenshot", "screen", "zrzut", "image", "picture", "photo", "obraz", "zdjec", "fotk",
+    "foto", "grafik", "meme", "memy", "memik",
+  ]
+  private static let shortImageWords: Set<String> = ["pic", "pics", "img", "ss"]
+
+  /// The query without the words that ask for an image, and whether there were any.
+  static func imageIntent(in query: String) -> (rest: String, wantsImage: Bool) {
+    var wantsImage = false
+    let words = query.split(whereSeparator: \.isWhitespace).filter { word in
+      let folded = word.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        .replacingOccurrences(of: "ł", with: "l")
+        .trimmingCharacters(in: .punctuationCharacters)
+      let asks =
+        shortImageWords.contains(folded) || imageWords.contains { folded.hasPrefix($0) }
+      if asks { wantsImage = true }
+      return !asks
+    }
+    return (words.joined(separator: " "), wantsImage)
   }
 }
 
@@ -218,6 +252,7 @@ struct ChannelIndexSheet: View {
             .foregroundStyle(.secondary)
             Text(entry.text)
               .lineLimit(4)
+              .multilineTextAlignment(.leading)
           }
         }
         .tint(.primary)
@@ -435,7 +470,7 @@ struct ChannelIndexSheet: View {
       let author = message.member?.nick ?? message.author?.global_name ?? message.author?.username
       let alt = image.description.map { " (\($0))" } ?? ""
       let text = String(
-        "\(author ?? "Someone") shared an image\(alt): \(knowledge.searchText)"
+        "\(author ?? "Someone") shared an image\(alt): \(knowledge.searchText.replacingOccurrences(of: "\n", with: " "))"
           .prefix(1_200))
       let vector = await SentenceEmbedder.shared.vector(for: text).map { floats in
         floats.withUnsafeBufferPointer { Data(buffer: $0) }
