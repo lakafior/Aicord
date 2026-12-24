@@ -2,6 +2,12 @@
 
 Everything Aicord has added or fixed on top of [Paicord](https://github.com/llsc12/Paicord). The highlights are in the [README](README.md) and what's still to come in the [roadmap](ROADMAP.md).
 
+## Unreleased
+
+### Chat
+
+- **New** · Bot forms (modals) show every kind of field Discord has: radio buttons, checkbox groups and single checkboxes, file upload (from Files or Photos, with the limits the bot sets), color picker, and all select menus, besides text inputs. Fields marked optional can stay empty, required ones and the number of choices or characters are checked before sending, and the form tells which field is wrong
+
 ## 0.1.16 (December 2026)
 
 ### Tabs

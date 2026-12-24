@@ -59,13 +59,17 @@ extension Interaction {
       public var channel_types: [Int]?
       public var default_values: [ActionRow.DefaultValue]?
       public var disabled: Bool
+      /// Only sent inside a modal; Discord treats a missing value as `true`.
+      public var required: Bool?
 
       public init(
         type: Int, custom_id: String, placeholder: String? = nil,
         options: [ActionRow.StringSelectMenu.Option] = [], min_values: Int? = nil,
         max_values: Int? = nil, channel_types: [Int]? = nil,
-        default_values: [ActionRow.DefaultValue]? = nil, disabled: Bool = false
+        default_values: [ActionRow.DefaultValue]? = nil, disabled: Bool = false,
+        required: Bool? = nil
       ) {
+        self.required = required
         self.type = type
         self.custom_id = custom_id
         self.placeholder = placeholder
@@ -126,7 +130,7 @@ extension Interaction {
 
     enum CodingKeys: String, CodingKey {
       case type, components, placeholder, options, disabled, custom_id
-      case min_values, max_values, channel_types, default_values
+      case min_values, max_values, channel_types, default_values, required
     }
 
     public init(from decoder: any Decoder) throws {
@@ -151,7 +155,8 @@ extension Interaction {
               channel_types: try? container.decode([Int].self, forKey: .channel_types),
               default_values: try? container.decode(
                 [ActionRow.DefaultValue].self, forKey: .default_values),
-              disabled: (try? container.decode(Bool.self, forKey: .disabled)) ?? false
+              disabled: (try? container.decode(Bool.self, forKey: .disabled)) ?? false,
+              required: try? container.decode(Bool.self, forKey: .required)
             ))
         case 9: self = .section(try .init(from: decoder))
         case 10: self = .textDisplay(try .init(from: decoder))
