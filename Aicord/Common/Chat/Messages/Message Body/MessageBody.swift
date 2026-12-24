@@ -79,6 +79,15 @@ extension MessageCell {
       message.flags?.contains(.isComponentsV2) == true
     }
 
+    /// The translation that stands in for the text, while one is shown.
+    private var translatedContent: String? {
+      #if os(visionOS)
+        nil
+      #else
+        isSnapshot ? nil : MessageTranslator.shared.replacement(for: message)
+      #endif
+    }
+
     @ViewBuilder
     private var content: some View {
       let mediaFilter = mediaFilter
@@ -96,7 +105,7 @@ extension MessageCell {
               .equatable(by: message.components)
             } else if !content.isEmpty {
               MarkdownText(
-                content: content,
+                content: translatedContent ?? content,
                 channelStore: channelStore,
                 allowsJumboEmoji: true
               )
@@ -227,6 +236,12 @@ extension MessageCell {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      #if !os(visionOS)
+        .autoTranslation(
+          of: message,
+          enabled: !isSnapshot && !messageContentHidden && !(message.content ?? "").isEmpty
+        )
+      #endif
     }
 
     private var settings: SettingsStore? { channelStore.gateway?.settings }
