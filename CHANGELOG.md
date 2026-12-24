@@ -2,6 +2,13 @@
 
 Everything Aicord has added or fixed on top of [Paicord](https://github.com/llsc12/Paicord). The highlights are in the [README](README.md) and what's still to come in the [roadmap](ROADMAP.md).
 
+## Unreleased
+
+### Intelligence
+
+- **Fixed** · Automatic translation never started: the task that triggers it hung on a view that stays empty until a translation exists, so it never ran. It now starts from the message itself
+- **Fixed** · Translation is more reliable: a region in the language ("de-DE") no longer hides an installed language, a language that still has to be downloaded shows one "Download" offer with "Close" instead of nothing or a sheet that keeps coming back, the same message is no longer started twice, short or mixed-language messages are recognised more often, and translations run one at a time with the reader's own request first, so a message that scrolls away leaves the queue without breaking the session
+
 ## 0.1.16 (December 2026)
 
 ### Tabs
