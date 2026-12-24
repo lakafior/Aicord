@@ -227,6 +227,12 @@ extension MessageCell {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      #if !os(visionOS)
+        .autoTranslation(
+          of: message,
+          enabled: !isSnapshot && !messageContentHidden && !(message.content ?? "").isEmpty
+        )
+      #endif
     }
 
     private var settings: SettingsStore? { channelStore.gateway?.settings }

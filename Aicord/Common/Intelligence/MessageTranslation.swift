@@ -171,22 +171,37 @@ import SwiftUI
     }
   }
 
+  /// Starts automatic translation for a message. It hangs on a view that always
+  /// exists (the message body): `MessageTranslationView` is empty until a translation
+  /// has a state, and a `.task` on an empty view never runs.
+  private struct AutoTranslation: ViewModifier {
+    let message: DiscordChannel.PartialMessage
+    let enabled: Bool
+    @AppStorage(IntelligencePreferences.Key.autoTranslateLanguages) private var autoLanguages = ""
+
+    func body(content: Content) -> some View {
+      content.task(id: "\(enabled)|\(autoLanguages)") {
+        guard enabled, !autoLanguages.isEmpty else { return }
+        await MessageTranslator.shared.translateAutomatically(message)
+      }
+    }
+  }
+
+  extension View {
+    func autoTranslation(of message: DiscordChannel.PartialMessage, enabled: Bool) -> some View {
+      modifier(AutoTranslation(message: message, enabled: enabled))
+    }
+  }
+
   /// The translation under a message's text, with "Show Original".
   struct MessageTranslationView: View {
     let message: DiscordChannel.PartialMessage
     private var translator: MessageTranslator { .shared }
 
-    @AppStorage(IntelligencePreferences.Key.autoTranslateLanguages) private var autoLanguages = ""
 
     var body: some View {
-      Group {
-        if let state = translator.states[message.id] {
-          box(for: state)
-        }
-      }
-      .task(id: autoLanguages) {
-        guard !autoLanguages.isEmpty else { return }
-        await translator.translateAutomatically(message)
+      if let state = translator.states[message.id] {
+        box(for: state)
       }
     }
 
