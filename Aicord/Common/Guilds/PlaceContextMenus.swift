@@ -35,6 +35,7 @@ struct GuildContextMenu: ViewModifier {
   @State private var showsEvents = false
   @State private var showsOnboarding = false
   @State private var showsLeave = false
+  @State private var showsNewFolder = false
   @State private var error: String?
 
   func body(content: Content) -> some View {
@@ -57,6 +58,10 @@ struct GuildContextMenu: ViewModifier {
           systemImage: pinned ? "pin.slash" : "pin"
         ) {
           withAnimation { PinnedPlacesStore.shared.togglePin(guild.id) }
+        }
+
+        if !pinned {
+          ServerFolderMenuItems(guild: guild, showsNewFolder: $showsNewFolder, error: $error)
         }
 
         Button("Invite People", systemImage: "person.badge.plus") {
@@ -101,6 +106,11 @@ struct GuildContextMenu: ViewModifier {
       .leaveServerConfirmation(isPresented: $showsLeave, guild: guild)
       .sheet(isPresented: $showsSettings) {
         ServerSettingsSheet(guildId: guild.id)
+      }
+      .sheet(isPresented: $showsNewFolder) {
+        if let id = UInt64(guild.id.rawValue) {
+          ServerFolderSheet(mode: .new(guild: id), error: $error)
+        }
       }
       .sheet(isPresented: $showsEvents) {
         ScheduledEventsSheet(guildId: guild.id)

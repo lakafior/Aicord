@@ -169,6 +169,8 @@ class SettingsStore: DiscordDataStore {
     }
     guard payload != .init() else { return }
     userSettings = updated
+    // demo mode only changes what the app shows; nothing is sent
+    if DemoMode.isEnabled { return }
     latestPatch += 1
     let patch = latestPatch
     patchesInFlight += 1

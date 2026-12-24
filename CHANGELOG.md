@@ -2,6 +2,14 @@
 
 Everything Aicord has added or fixed on top of [Paicord](https://github.com/llsc12/Paicord). The highlights are in the [README](README.md) and what's still to come in the [roadmap](ROADMAP.md).
 
+## Unreleased
+
+### Servers
+
+- **New** · The server column marks the open server as Discord does: a tall pill at the edge and a rounded-square icon, and a short pill for unread servers and direct messages, which now show their mentions badge too. On iPhone and iPad, swipe the column to the left to hide it and in from the left edge (or tap the small tab) to bring it back; Aicord remembers the choice
+- **New** · Server picker on iPhone and iPad: Settings → Appearance → Servers → Server Selection offers "Column" (the bar beside the channels) or "Top", which shows the open server's name above the channels (in the toolbar on iPad) and opens a grid of your servers with direct messages on top, a search, your folders that open in place, and unread and mentions on each server. Choosing Direct Messages on iPhone switches to the Messages tab
+- **New** · Server folders: "New Folder…" in a server's menu makes a folder with a name and one of Discord's colors, "Add to Folder" and "Remove from Folder" move servers, "Edit Folder…" and "Dissolve Folder" are in the folder's menu, and dropping a server on another (or on a folder) makes or fills a folder, in the server column and in the grid. Folders are saved in your Discord settings, so they show on your other devices; in demo mode nothing is sent
+
 ## 0.1.16 (December 2026)
 
 ### Tabs

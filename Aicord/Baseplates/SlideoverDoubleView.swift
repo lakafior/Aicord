@@ -156,6 +156,10 @@ extension View {
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer)
       -> Bool
     {
+      // a control that takes the horizontal swipe itself, like the server column's
+      if SlideoverExclusion.contains(location(in: nil)) {
+        return false
+      }
       let v = velocity(in: view)
       return abs(v.x) > abs(v.y)
     }
