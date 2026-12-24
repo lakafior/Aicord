@@ -17,6 +17,12 @@
             "state" : "needs_review",
             "value" : "Otwórz kanał w ${applicationName}"
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne einen Kanal in ${applicationName}"
+          }
         }
       }
     },
@@ -35,6 +41,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Co nowego w ${applicationName}"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuigkeiten in ${applicationName}"
           }
         }
       }

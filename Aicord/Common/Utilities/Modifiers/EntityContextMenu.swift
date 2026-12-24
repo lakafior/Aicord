@@ -272,7 +272,16 @@ struct EntityContextMenu<Entity>: ViewModifier {
     @ViewBuilder
     func translateButton(_ message: DiscordChannel.Message) -> some View {
       let translator = MessageTranslator.shared
-      if translator.isShowing(message.id) {
+      if translator.isTranslated(message.id), !translator.isStale(message.toPartialMessage()) {
+        let original = translator.showingOriginal.contains(message.id)
+        Button {
+          translator.toggleOriginal(message.id)
+        } label: {
+          Label(
+            original ? LocalizedStringKey("Show Translation") : LocalizedStringKey("Show Original"),
+            systemImage: "translate")
+        }
+      } else if translator.isShowing(message.id), !translator.isTranslated(message.id) {
         Button {
           translator.hide(message.id)
         } label: {

@@ -89,6 +89,10 @@
       return view
     }
 
+    static func dismantleUIView(_ view: UICollectionView, coordinator: Coordinator) {
+      MessageTranslator.shared.cancelPrefetch()
+    }
+
     func updateUIView(_ view: UICollectionView, context: Context) {
       let coordinator = context.coordinator
       coordinator.parent = self
@@ -212,6 +216,32 @@
           scroll(to: id)
         }
         reportPosition(of: view)
+        prefetchTranslations(in: view)
+      }
+
+      /// Messages loaded but not on screen: twenty older ones, a few newer ones. They
+      /// are translated in the background, so they're done when the reader gets there.
+      private var prefetchRange: ClosedRange<Int>?
+
+      private func prefetchTranslations(in view: UICollectionView, force: Bool = true) {
+        guard !items.isEmpty else { return }
+        let visible = view.indexPathsForVisibleItems.map(\.item)
+        // before the first layout: the newest ones
+        let range = (visible.min() ?? 0)...(visible.max() ?? min(items.count - 1, 8))
+        guard force || range != prefetchRange else { return }
+        prefetchRange = range
+        let ahead = stride(
+          from: range.upperBound + 1, through: min(items.count - 1, range.upperBound + 20), by: 1)
+        let behind = stride(
+          from: range.lowerBound - 1, through: max(0, range.lowerBound - 6), by: -1)
+        var messages: [DiscordChannel.PartialMessage] = []
+        // older first, in the order the reader will reach them
+        for index in Array(ahead) + Array(behind) {
+          if case .message(let message, _) = content[items[index]] {
+            messages.append(message.toPartialMessage())
+          }
+        }
+        MessageTranslator.shared.prefetch(messages, channel: ObjectIdentifier(parent.vm))
       }
 
       // MARK: Keeping what's on screen in place
@@ -274,6 +304,9 @@
 
       func scrollViewDidScroll(_ scrollView: UIScrollView) {
         reportPosition(of: scrollView)
+        if let view = scrollView as? UICollectionView {
+          prefetchTranslations(in: view, force: false)
+        }
       }
 
       private func reportPosition(of view: UIScrollView) {
