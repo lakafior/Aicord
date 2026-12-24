@@ -2,6 +2,12 @@
 
 Everything Aicord has added or fixed on top of [Paicord](https://github.com/llsc12/Paicord). The highlights are in the [README](README.md) and what's still to come in the [roadmap](ROADMAP.md).
 
+## Unreleased
+
+### Servers
+
+- **New** · The server column marks the open server as Discord does: a tall pill at the edge and a rounded-square icon, and a short pill for unread servers and direct messages, which now show their mentions badge too. On iPhone and iPad, swipe the column to the left to hide it and in from the left edge (or tap the small tab) to bring it back; Aicord remembers the choice
+
 ## 0.1.16 (December 2026)
 
 ### Tabs

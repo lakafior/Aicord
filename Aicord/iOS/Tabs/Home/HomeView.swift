@@ -17,19 +17,26 @@ struct HomeView: View {
   var guild: GuildStore?
 
   var body: some View {
-    HStack(spacing: 0) {
-      GuildScrollBar()
-        .scrollIndicators(.hidden)
-        .frame(width: 65)
-
-      Group {
-        if let guild {
-          GuildView(guild: guild)
-        } else {
-          DMsView()
-        }
+    #if os(iOS)
+      ServerNavigation { channels }
+        .padding(.top, 4)
+    #else
+      HStack(spacing: 0) {
+        GuildScrollBar()
+          .scrollIndicators(.hidden)
+          .frame(width: 65)
+        channels
       }
+      .padding(.top, 4)
+    #endif
+  }
+
+  @ViewBuilder
+  private var channels: some View {
+    if let guild {
+      GuildView(guild: guild)
+    } else {
+      DMsView()
     }
-    .padding(.top, 4)
   }
 }
