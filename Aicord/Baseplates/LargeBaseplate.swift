@@ -45,15 +45,7 @@ struct LargeBaseplate: View {
           ToolbarItem(placement: .topBarLeading) {
             Group {
               if columnVisibility != .detailOnly {
-                if let currentGuildStore {
-                  Text(currentGuildStore.guild?.name ?? "Direct Messages")
-                    .font(.title2)
-                    .bold()
-                } else {
-                  Text("Direct Messages")
-                    .font(.title2)
-                    .bold()
-                }
+                ServerTitle(name: currentGuildStore?.guild?.name)
               }
             }
             .lineLimit(1)

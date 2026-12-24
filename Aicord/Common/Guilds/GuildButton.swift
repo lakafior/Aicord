@@ -57,7 +57,8 @@ struct GuildButton: View {
         .padding(-2)
     } else {
       // either a guild or DMs
-      let badgeCount = guild.map(mentionCount) ?? 0
+      let badgeCount = guild.map(mentionCount) ?? dmMentionCount
+      let hasUnread = guild.map(hasUnreadChannels) ?? hasUnreadDMs
       guildButton(from: guild)
         .reverseMask(alignment: .bottomTrailing) {
           if badgeCount > 0 {
@@ -76,20 +77,15 @@ struct GuildButton: View {
               return 38 * scale
             } else if isHovering {
               return 20 * scale
-            } else if let guild, hasUnreadChannels(guild) {
+            } else if hasUnread {
               return 8
             } else {
               return 0
             }
           }()
 
-          // half of the pill shows at the rail's edge
-          Capsule()
-            .fill(.primary)
-            .frame(width: 8)
-            .frame(height: height)
-            .offset(x: -(Self.railPadding + 4) + (height == 0 ? -8 : 0))
-            .animation(.default, value: height)
+          RailPill(height: height)
+            .offset(x: -Self.railPadding)
         }
         .overlay(alignment: .bottomTrailing) {
           MentionCountBadge(count: badgeCount)
@@ -99,6 +95,7 @@ struct GuildButton: View {
 
   /// Contains its own list of buttons, expands and contracts.
   struct FolderButtons: View {
+    @Environment(\.appState) var appState
     @Environment(\.gateway) var gw
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.theme) var theme
@@ -117,6 +114,12 @@ struct GuildButton: View {
       }
     }
     @State var isHovering: Bool = false
+
+    /// The open server is in this folder, which is closed.
+    var containsSelectedGuild: Bool {
+      guard !isExpanded, let selected = appState.selectedGuild else { return false }
+      return guilds.contains { $0.id == selected }
+    }
 
     var folderMentionCount: Int {
       guilds.reduce(0) {
@@ -204,6 +207,10 @@ struct GuildButton: View {
           }
         }
         .buttonStyle(.borderless)
+        .clipShape(.rect(cornerRadius: 14, style: .continuous))
+        .accessibilityLabel(gw.serverFolderTitle(folder))
+        .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+        .accessibilityAddTraits(containsSelectedGuild ? .isSelected : [])
         .reverseMask(alignment: .bottomTrailing) {
           if !isExpanded, folderMentionCount > 0 {
             Circle()
@@ -212,10 +219,18 @@ struct GuildButton: View {
           }
         }
         .onHover { self.isHovering = $0 }
+        .background {
+          if containsSelectedGuild {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+              .fill(theme.common.accent.opacity(0.3))
+          }
+        }
         .overlay(alignment: .leading) {
           let height: CGFloat = {
-            if isExpanded {  // priority
+            if isExpanded {  // priority: the open server shows its own pill
               return 0
+            } else if containsSelectedGuild {
+              return 38 * GuildButton.iconSize / 48
             } else if isHovering {
               return 20
             } else if guilds.contains(where: {
@@ -226,12 +241,9 @@ struct GuildButton: View {
               return 0
             }
           }()
-          Capsule()
-            .fill(.primary)
-            .frame(width: 8, height: height)
+          RailPill(height: height)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .offset(x: -12 + (height == 0 ? -8 : 0))
-            .animation(.default, value: height)
+            .offset(x: -(GuildButton.railPadding - 2))
         }
         .overlay(alignment: .bottomTrailing) {
           if !isExpanded {
@@ -317,69 +329,13 @@ struct GuildButton: View {
       appState.selectedGuild = guild?.id
     } label: {
       let isSelected = appState.selectedGuild == guild?.id
-      Group {
-        if let id = guild?.id {
-          Group {
-            let shouldAnimate = appState.selectedGuild == id
-            if let icon = guild?.icon {
-              NukeImage(animation: .enabled(shouldAnimate)) { animated in
-                DiscordImageURL.guildIcon(
-                  id: id,
-                  icon: icon,
-                  animated: animated
-                )
-              }
-              .resizable()
-              .scaledToFill()
-            } else {
-              // server name initials TODO
-              Rectangle()
-                .fill(.clear)
-                .aspectRatio(1, contentMode: .fit)
-                .background(isSelected ? .accent : .gray.opacity(0.3))
-                .overlay {
-                  // get initials from guild name
-                  let initials = (guild?.name ?? "")
-                    .split(separator: " ")
-                    .compactMap(\.first)
-                    .reduce("") { $0 + String($1) }
-
-                  Text(initials)
-                    .font(.title2)
-                    .minimumScaleFactor(0.1)
-                    .foregroundStyle(
-                      colorScheme == .dark
-                        ? Color.white
-                        : (isSelected
-                          ? Color.white
-                          : Color.black)
-                    )
-                }
-            }
-          }
-        } else {
-          Rectangle()
-            .fill(.clear)
-            .aspectRatio(1, contentMode: .fit)
-            .overlay {
-              Image(systemName: "bubble.left.and.bubble.right.fill")
-                .font(.title2)
-                .foregroundStyle(
-                  colorScheme == .dark ? .white : isSelected ? .white : .black
-                )
-            }
-            .background(
-              isSelected
-                ? theme.common.accent
-                : theme.common.primaryButtonBackground.opacity(0.5)
-            )
-        }
-      }
-      .clipShape(.rect(cornerRadius: isSelected ? 10 : 32, style: .continuous))
-      .animation(.default, value: isSelected)
+      GuildIconView(guild: guild, isSelected: isSelected, animates: isSelected)
+        .clipShape(.rect(cornerRadius: isSelected ? 14 : 32, style: .continuous))
+        .animation(.smooth(duration: 0.25), value: isSelected)
     }
     .help(guild == nil ? "Direct Messages" : guild!.name)
     .accessibilityLabel(guild?.name ?? String(localized: "Direct Messages"))
+    .accessibilityAddTraits(appState.selectedGuild == guild?.id ? .isSelected : [])
     .buttonStyle(.borderless)
     .modifier(OptionalGuildContextMenu(guild: guild))
   }
@@ -394,6 +350,27 @@ struct GuildButton: View {
         content
       }
     }
+  }
+
+  var hasUnreadDMs: Bool {
+    GuildButton.hasUnreadDMs(gw)
+  }
+
+  var dmMentionCount: Int {
+    GuildButton.dmMentionCount(gw)
+  }
+
+  static func hasUnreadDMs(_ gw: GatewayStore) -> Bool {
+    gw.user.privateChannels.values.contains {
+      !$0.isPendingMessageRequest && !$0.isSpam
+        && gw.readStates.isUnread(channelId: $0.id, lastMessageId: $0.last_message_id)
+    }
+  }
+
+  static func dmMentionCount(_ gw: GatewayStore) -> Int {
+    gw.user.privateChannels.values
+      .filter { !$0.isPendingMessageRequest && !$0.isSpam }
+      .reduce(0) { $0 + gw.readStates.mentionCount(channelId: $1.id) }
   }
 
   func hasUnreadChannels(_ guild: Guild) -> Bool {
@@ -427,6 +404,78 @@ struct GuildButton: View {
       }
       return partial + readStates.mentionCount(channelId: channel.id)
     }
+  }
+}
+
+/// A server's icon, or its initials, or the speech bubbles for direct messages.
+/// Square and unclipped: the caller picks the shape.
+struct GuildIconView: View {
+  var guild: Guild?
+  var isSelected = false
+  var animates = false
+  @Environment(\.colorScheme) var colorScheme
+  @Environment(\.theme) var theme
+
+  var body: some View {
+    if let guild {
+      if let icon = guild.icon {
+        NukeImage(animation: .enabled(animates)) { animated in
+          DiscordImageURL.guildIcon(id: guild.id, icon: icon, animated: animated)
+        }
+        .resizable()
+        .scaledToFill()
+      } else {
+        Rectangle()
+          .fill(.clear)
+          .aspectRatio(1, contentMode: .fit)
+          .background(isSelected ? .accent : .gray.opacity(0.3))
+          .overlay {
+            // get initials from guild name
+            let initials = guild.name
+              .split(separator: " ")
+              .compactMap(\.first)
+              .reduce("") { $0 + String($1) }
+
+            Text(initials)
+              .font(.title2)
+              .minimumScaleFactor(0.1)
+              .foregroundStyle(
+                colorScheme == .dark ? Color.white : (isSelected ? Color.white : Color.black)
+              )
+          }
+      }
+    } else {
+      Rectangle()
+        .fill(.clear)
+        .aspectRatio(1, contentMode: .fit)
+        .overlay {
+          Image(systemName: "bubble.left.and.bubble.right.fill")
+            .font(.title2)
+            .foregroundStyle(
+              colorScheme == .dark ? .white : isSelected ? .white : .black
+            )
+        }
+        .background(
+          isSelected
+            ? theme.common.accent
+            : theme.common.primaryButtonBackground.opacity(0.5)
+        )
+    }
+  }
+}
+
+/// Discord's marker at the rail's edge: tall for the open place, short for unread.
+struct RailPill: View {
+  var height: CGFloat
+
+  var body: some View {
+    UnevenRoundedRectangle(bottomTrailingRadius: 4, topTrailingRadius: 4)
+      .fill(.primary)
+      .frame(width: 4, height: height)
+      .opacity(height == 0 ? 0 : 1)
+      .offset(x: height == 0 ? -4 : 0)
+      .animation(.smooth(duration: 0.25), value: height)
+      .accessibilityHidden(true)
   }
 }
 

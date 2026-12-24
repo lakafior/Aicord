@@ -95,6 +95,7 @@ struct SmallBaseplate: View {
         currentTab = appState.selectedGuild == nil ? .messages : .home
       }
     }
+    .onChange(of: appState.messagesTabRequests) { currentTab = .messages }
     .onAppear { showServerOnHome() }
     .task(id: appState.selectedGuild) {
       if let selected = appState.selectedGuild { lastHomeGuild = selected }
@@ -120,11 +121,7 @@ struct SmallBaseplate: View {
   /// per channel and can pile up into thousands, so they stay in the Mentions list.
   var messagesBadge: Int {
     // requests and spam have their own folders and don't add to the badge
-    gw.user.privateChannels.values
-      .filter { !$0.isPendingMessageRequest && !$0.isSpam }
-      .reduce(0) { total, channel in
-        total + gw.readStates.mentionCount(channelId: channel.id)
-      }
+    GuildButton.dmMentionCount(gw)
   }
 
   /// Home lists servers only; with no server chosen it falls back to the last one.

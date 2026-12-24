@@ -15,19 +15,26 @@ struct SidebarView: View {
   @Binding var currentGuildStore: GuildStore?
 
   var body: some View {
-    HStack(spacing: 0) {
-      guildScroller
-        #if os(macOS)
+    #if os(iOS)
+      // the iPad sidebar: the server picker the user chose, the name in top style
+      // sits in the toolbar
+      ServerNavigation(showsTopHeader: false) { channels }
+    #else
+      HStack(spacing: 0) {
+        guildScroller
           // a narrow column of small icons, like a Mac source list's
           .frame(width: GuildButton.railWidth)
-        #else
-          .frame(width: 65)
-        #endif
-      if let guild = currentGuildStore {
-        GuildView(guild: guild)
-      } else {
-        DMsView()
+        channels
       }
+    #endif
+  }
+
+  @ViewBuilder
+  private var channels: some View {
+    if let guild = currentGuildStore {
+      GuildView(guild: guild)
+    } else {
+      DMsView()
     }
   }
 

@@ -103,6 +103,10 @@ struct AppearanceSettings: View {
       Text("Text size and font apply to the whole app, messages included.")
     }
 
+    #if os(iOS)
+      ServerPickerSettings()
+    #endif
+
     Section {
       toggle("Reduce Motion", isOn: reduceMotionBinding)
         .disabled(systemReduceMotion)

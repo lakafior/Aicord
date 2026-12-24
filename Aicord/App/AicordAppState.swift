@@ -62,6 +62,8 @@ final class AicordAppState {
 
   /// Bumped when a notification opens a channel, so the iPhone tabs leave Settings.
   var openedFromNotification = 0
+  /// Counts requests to show the Messages tab on iPhone.
+  var messagesTabRequests = 0
 
   // MARK: - General
   var showingQuickSwitcher: Bool = false

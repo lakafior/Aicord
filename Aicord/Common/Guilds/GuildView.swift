@@ -14,6 +14,7 @@ import SwiftUI
 struct GuildView: View {
   var guild: GuildStore
   @AppStorage(ChannelButton.showsHiddenChannelsKey) private var showsHiddenChannels = false
+  @AppStorage(ServerPickerPreferences.styleKey) private var pickerStyle = ServerPickerStyle.column
   @Environment(\.userInterfaceIdiom) var idiom
   @Environment(\.appState) var appState
   /// Categories start expanded; only the ones the user collapses are remembered.
@@ -69,10 +70,12 @@ struct GuildView: View {
   }
 
   /// The banner, and on iPhone the server's name, which Mac and iPad show in the toolbar.
+  /// With the server picker on top, that button shows the name instead.
   @ViewBuilder
   var header: some View {
     let bannerURL = Utils.fetchGuildBannerURL(guild: guild, animated: true)
-    if bannerURL != nil || idiom == .phone {
+    let showsName = idiom == .phone && pickerStyle == .column
+    if bannerURL != nil || showsName {
       Section {
         VStack(alignment: .leading, spacing: 0) {
           if let bannerURL {
@@ -86,7 +89,7 @@ struct GuildView: View {
               .clipped()
               .accessibilityHidden(true)
           }
-          if idiom == .phone {
+          if showsName {
             VStack(alignment: .leading, spacing: 2) {
               Text(guild.guild?.name ?? "Unknown Guild")
                 .font(.title3)
